@@ -188,6 +188,11 @@ bool Preferences::snapToWorldGrid() const
     return get("Interface/SnapToWorldGrid", true);
 }
 
+bool Preferences::showMapRulers() const
+{
+    return get("Interface/ShowMapRulers", false);
+}
+
 bool Preferences::showTileObjectOutlines() const
 {
     return get("Interface/ShowTileObjectOutlines", false);
@@ -361,6 +366,12 @@ void Preferences::setSnapToWorldGrid(bool snapToWorldGrid)
 {
     setValue(QLatin1String("Interface/SnapToWorldGrid"), snapToWorldGrid);
     emit snapToWorldGridChanged(snapToWorldGrid);
+}
+
+void Preferences::setShowMapRulers(bool enabled)
+{
+    setValue(QLatin1String("Interface/ShowMapRulers"), enabled);
+    emit showMapRulersChanged(enabled);
 }
 
 void Preferences::setShowTileObjectOutlines(bool enabled)
