@@ -25,6 +25,12 @@ WindowsInstallerPackage {
 
     targetName: "Tiled-" + project.version + "_" + qbs.architecture
 
+    MsvcRuntimeProbe {
+        id: vcRuntimeProbe
+        condition: project.windowsInstaller && qbs.toolchain.contains("msvc")
+        crtDir: project.msvcRedistDir
+    }
+
     wix.defines: {
         var defs = [
             "Version=" + version,
@@ -32,18 +38,15 @@ WindowsInstallerPackage {
             "QtDir=" + FileInfo.joinPaths(Qt.core.binPath, ".."),
             "QtVersionMajor=" + Qt.core.versionMajor,
             "QtVersionMinor=" + Qt.core.versionMinor,
-            "RootDir=" + project.sourceDirectory
+            "RootDir=" + project.sourceDirectory,
+            "InstallerVersion=" + (qbs.architecture === "arm64" ? "500" : "200")
         ];
 
         if (qbs.toolchain.contains("mingw"))
             defs.push("MingwDir=" + FileInfo.joinPaths(cpp.toolchainInstallPath, ".."));
-        else if (qbs.toolchain.contains("msvc")) {
-            if (cpp.compilerVersionMajor >= 19) {
-                defs.push("VcUniversalCRT=true");
-                defs.push("VcInstallDir=" + cpp.toolchainInstallPath);
-            } else {
-                defs.push("VcInstallDir=" + FileInfo.joinPaths(cpp.toolchainInstallPath, "../.."));
-            }
+        else if (qbs.toolchain.contains("msvc") && vcRuntimeProbe.found) {
+            defs.push("VcRuntimeDir=" + vcRuntimeProbe.crtDir);
+            defs.push("VcRuntimeFiles=" + vcRuntimeProbe.files.join(";"));
         }
 
         if (Qt.core.versionMinor >= 7)
@@ -51,8 +54,11 @@ WindowsInstallerPackage {
         else
             defs.push("WindowsStylePlugin=qwindowsvistastyle.dll")
 
-        if (project.sentry)
+        if (project.sentry) {
             defs.push("Sentry");
+            defs.push("SentryDll=" + (qbs.toolchain.contains("msvc")
+                                     ? "sentry.dll" : "libsentry.dll"));
+        }
 
         var pythonHome = Environment.getEnv("PYTHONHOME");
         if (pythonHome && File.exists(pythonHome))
