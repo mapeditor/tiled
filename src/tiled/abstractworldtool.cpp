@@ -367,7 +367,7 @@ void AbstractWorldTool::showContextMenu(QGraphicsSceneMouseEvent *event)
                 menu.addAction(QIcon(QLatin1String(":/images/16/edit-delete.png")),
                                tr("Move \"%1\" to Trash")
                                .arg(targetDocument->displayName()),
-                               this, [=] { deleteMapFile(currentWorldDocument, targetDocument); });
+                               this, [=] { deleteMapFile(targetDocument); });
             }
         }
     } else {
@@ -532,12 +532,11 @@ void AbstractWorldTool::removeFromWorld(WorldDocument *worldDocument,
 }
 
 /**
- * Moves the map file to the trash and removes the map from the world.
+ * Moves the map file to the trash and removes the map from all loaded worlds.
  *
  * Trashing the file is not something we can undo, so it is confirmed first.
  */
-void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
-                                      MapDocument *mapDocument)
+void AbstractWorldTool::deleteMapFile(MapDocument *mapDocument)
 {
     const QString mapFileName = mapDocument->fileName();
     if (mapFileName.isEmpty())
@@ -549,8 +548,8 @@ void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
     const int documentIndex = manager->findDocument(mapDocument);
 
     QString text = tr("Are you sure you want to move \"%1\" to the trash?\n\n"
-                      "The map is also removed from the world. This can't be "
-                      "undone.").arg(fileName);
+                      "The map is also removed from any worlds it is part of. "
+                      "This can't be undone.").arg(fileName);
 
     if (manager->isDocumentModified(mapDocument))
         text.append(QLatin1String("\n\n"))
@@ -584,10 +583,18 @@ void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
     // Closing the tab adds the file to the recent files, but it's gone now
     Preferences::instance()->removeRecentFile(mapFileName);
 
-    // Trashing the file can't be undone, so there is no undo command either,
-    // the world is just marked as modified so the removal still gets saved
-    RemoveMapCommand(worldDocument, mapFileName).redo();
-    worldDocument->undoStack()->resetClean();
+    // The map can be part of other worlds too, and trashing can't be undone,
+    // so remove it from all of them without an undo command and mark them
+    // as modified so the removal still gets saved
+    const auto worldDocuments = WorldManager::instance().worlds();
+    for (const WorldDocumentPtr &worldDocument : worldDocuments) {
+        const World *world = worldDocument->world();
+        if (!world->canBeModified() || !world->containsMap(mapFileName))
+            continue;
+
+        RemoveMapCommand(worldDocument.data(), mapFileName).redo();
+        worldDocument->undoStack()->resetClean();
+    }
 }
 
 void AbstractWorldTool::addToWorld(WorldDocument *worldDocument)

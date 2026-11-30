@@ -102,7 +102,7 @@ protected:
     void createWorldForCurrentMap();
     void removeCurrentMapFromWorld();
     void removeFromWorld(WorldDocument *worldDocument, MapDocument *mapDocument);
-    void deleteMapFile(WorldDocument *worldDocument, MapDocument *mapDocument);
+    void deleteMapFile(MapDocument *mapDocument);
     void addToWorld(WorldDocument *worldDocument);
 
     QSize snapSize(MapDocument *document) const;
