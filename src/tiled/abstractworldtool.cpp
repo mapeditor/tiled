@@ -447,11 +447,11 @@ void AbstractWorldTool::addAnotherMapToWorld(QPoint insertPos)
 
 // Creates a new map covering the given world rect and adds it to the current
 // world. The map stays unsaved until the user saves it.
-void AbstractWorldTool::createMapAt(const QRect &worldRect)
+MapDocument *AbstractWorldTool::createMapAt(const QRect &worldRect)
 {
     auto worldDocument = worldForMap(mapDocument());
     if (!worldDocument || !worldDocument->world()->canBeModified())
-        return;
+        return nullptr;
 
     // The active map decides the format of the new one
     const Map *templateMap = mapDocument()->map();
@@ -482,6 +482,8 @@ void AbstractWorldTool::createMapAt(const QRect &worldRect)
 
     QUndoStack *undoStack = worldDocument->undoStack();
     undoStack->push(new AddUnsavedMapCommand(worldDocument, mapDocument, entryRect));
+
+    return mapDocument.data();
 }
 
 // Asks for a file name and creates a new world containing the current map.

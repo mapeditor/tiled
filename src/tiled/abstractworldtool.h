@@ -98,7 +98,7 @@ protected:
 
     void addAnotherMapToWorldAtCenter();
     void addAnotherMapToWorld(QPoint insertPos);
-    void createMapAt(const QRect &worldRect);
+    MapDocument *createMapAt(const QRect &worldRect);
     void createWorldForCurrentMap();
     void removeCurrentMapFromWorld();
     void removeFromWorld(WorldDocument *worldDocument, MapDocument *mapDocument);

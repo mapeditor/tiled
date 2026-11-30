@@ -366,7 +366,9 @@ void WorldMoveMapTool::finishCreating()
     if (worldRect.isEmpty())
         return;
 
-    createMapAt(worldRect);
+    // switch to the new map right away, so it can be edited
+    if (auto map = createMapAt(worldRect))
+        openUnsavedMap(map);
 }
 
 void WorldMoveMapTool::abortCreating()
