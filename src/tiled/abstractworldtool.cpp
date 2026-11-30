@@ -577,6 +577,9 @@ void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
     if (documentIndex != -1)
         manager->closeDocumentAt(documentIndex);
 
+    // Closing the tab adds the file to the recent files, but it's gone now
+    Preferences::instance()->removeRecentFile(mapFileName);
+
     // Trashing the file can't be undone, so there is no undo command either,
     // the world is just marked as modified so the removal still gets saved
     RemoveMapCommand(worldDocument, mapFileName).redo();
