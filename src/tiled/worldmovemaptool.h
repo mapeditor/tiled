@@ -22,6 +22,8 @@
 
 #include "abstractworldtool.h"
 
+#include <QPointer>
+
 namespace Tiled {
 
 class MapItem;
@@ -86,8 +88,9 @@ protected:
     QRect mCreateWorldRect;
     std::unique_ptr<SelectionRectangle> mCreatePreview;
 
-    // an unsaved map that was clicked, opened on release
-    MapDocument *mClickedUnsavedMap = nullptr;
+    // an unsaved map that was clicked, opened on release. A QPointer, since
+    // the map can be removed before the mouse is released
+    QPointer<MapDocument> mClickedUnsavedMap;
 };
 
 } // namespace Tiled
