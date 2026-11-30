@@ -93,48 +93,49 @@ void RemoveMapCommand::redo()
 }
 
 
-AddUnsavedMapCommand::AddUnsavedMapCommand(WorldDocument *worldDocument,
-                                           const MapDocumentPtr &mapDocument,
-                                           const QRect &rect)
-    : QUndoCommand(QCoreApplication::translate("Undo Commands", "Add Map to World"))
+AddRemoveUnsavedMapCommand::AddRemoveUnsavedMapCommand(WorldDocument *worldDocument,
+                                                       const MapDocumentPtr &mapDocument,
+                                                       const QRect &rect,
+                                                       Operation operation)
+    : QUndoCommand(operation == Add
+                   ? QCoreApplication::translate("Undo Commands", "Add Map to World")
+                   : QCoreApplication::translate("Undo Commands", "Remove Map from World"))
     , mWorldDocument(worldDocument)
     , mMapDocument(mapDocument)
     , mRect(rect)
+    , mOperation(operation)
 {
 }
 
-void AddUnsavedMapCommand::redo()
+void AddRemoveUnsavedMapCommand::redo()
 {
-    // Once the map is saved it gets its own add command, which adds it back
-    if (!mMapDocument->fileName().isEmpty())
-        return;
+    if (mOperation == Add) {
+        // Once the map is saved it gets its own add command, which adds it back
+        if (!mMapDocument->fileName().isEmpty())
+            return;
 
+        addMap();
+    } else {
+        removeMap();
+    }
+}
+
+void AddRemoveUnsavedMapCommand::undo()
+{
+    if (mOperation == Add)
+        removeMap();
+    else
+        addMap();
+}
+
+void AddRemoveUnsavedMapCommand::addMap()
+{
     mWorldDocument->addUnsavedMap(mMapDocument, mRect);
 }
 
-void AddUnsavedMapCommand::undo()
+void AddRemoveUnsavedMapCommand::removeMap()
 {
     mWorldDocument->removeUnsavedMap(mMapDocument.data());
-}
-
-
-RemoveUnsavedMapCommand::RemoveUnsavedMapCommand(WorldDocument *worldDocument,
-                                                 const MapDocumentPtr &mapDocument)
-    : QUndoCommand(QCoreApplication::translate("Undo Commands", "Remove Map from World"))
-    , mWorldDocument(worldDocument)
-    , mMapDocument(mapDocument)
-    , mRect(worldDocument->mapRect(mapDocument.data()))
-{
-}
-
-void RemoveUnsavedMapCommand::redo()
-{
-    mWorldDocument->removeUnsavedMap(mMapDocument.data());
-}
-
-void RemoveUnsavedMapCommand::undo()
-{
-    mWorldDocument->addUnsavedMap(mMapDocument, mRect);
 }
 
 

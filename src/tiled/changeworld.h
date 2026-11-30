@@ -70,40 +70,35 @@ public:
 };
 
 /**
- * Undo command that adds a map without a file to a world.
+ * Undo command that adds a map without a file to a world, or removes it.
  *
  * The map document is kept loaded by the world document, so the map can
  * stay unsaved until the user saves it.
  */
-class AddUnsavedMapCommand : public QUndoCommand
+class AddRemoveUnsavedMapCommand : public QUndoCommand
 {
 public:
-    AddUnsavedMapCommand(WorldDocument *worldDocument,
-                         const MapDocumentPtr &mapDocument,
-                         const QRect &rect);
+    enum Operation {
+        Add,
+        Remove
+    };
+
+    AddRemoveUnsavedMapCommand(WorldDocument *worldDocument,
+                               const MapDocumentPtr &mapDocument,
+                               const QRect &rect,
+                               Operation operation);
 
     void undo() override;
     void redo() override;
 
 private:
+    void addMap();
+    void removeMap();
+
     WorldDocument *mWorldDocument;
     MapDocumentPtr mMapDocument;
     QRect mRect;
-};
-
-class RemoveUnsavedMapCommand : public QUndoCommand
-{
-public:
-    RemoveUnsavedMapCommand(WorldDocument *worldDocument,
-                            const MapDocumentPtr &mapDocument);
-
-    void undo() override;
-    void redo() override;
-
-private:
-    WorldDocument *mWorldDocument;
-    MapDocumentPtr mMapDocument;
-    QRect mRect;
+    Operation mOperation;
 };
 
 class SetMapRectCommand : public QUndoCommand

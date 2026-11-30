@@ -481,7 +481,8 @@ MapDocument *AbstractWorldTool::createMapAt(const QRect &worldRect)
     auto mapDocument = MapDocumentPtr::create(std::move(map));
 
     QUndoStack *undoStack = worldDocument->undoStack();
-    undoStack->push(new AddUnsavedMapCommand(worldDocument, mapDocument, entryRect));
+    undoStack->push(new AddRemoveUnsavedMapCommand(worldDocument, mapDocument, entryRect,
+                                                   AddRemoveUnsavedMapCommand::Add));
 
     return mapDocument.data();
 }
@@ -522,7 +523,10 @@ void AbstractWorldTool::removeFromWorld(WorldDocument *worldDocument,
 
     // An unsaved map has no world entry, it is tracked by the world document
     if (mapDocument->fileName().isEmpty())
-        undoStack->push(new RemoveUnsavedMapCommand(worldDocument, mapDocument->sharedFromThis()));
+        undoStack->push(new AddRemoveUnsavedMapCommand(worldDocument,
+                                                       mapDocument->sharedFromThis(),
+                                                       worldDocument->mapRect(mapDocument),
+                                                       AddRemoveUnsavedMapCommand::Remove));
     else
         undoStack->push(new RemoveMapCommand(worldDocument, mapDocument->fileName()));
 }
