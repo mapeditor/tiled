@@ -365,7 +365,7 @@ void AbstractWorldTool::showContextMenu(QGraphicsSceneMouseEvent *event)
             // Maps that were never saved have no file to delete
             if (!targetDocument->fileName().isEmpty()) {
                 menu.addAction(QIcon(QLatin1String(":/images/16/edit-delete.png")),
-                               tr("Delete \"%1\" from Disk")
+                               tr("Move \"%1\" to Trash")
                                .arg(targetDocument->displayName()),
                                this, [=] { deleteMapFile(currentWorldDocument, targetDocument); });
             }
@@ -542,16 +542,16 @@ void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
     DocumentManager *manager = DocumentManager::instance();
     const int documentIndex = manager->findDocument(mapDocument);
 
-    QString text = tr("Are you sure you want to delete \"%1\"?\n\n"
-                      "The file is moved to the trash and the map is removed from the "
-                      "world. Deleting the file can't be undone.").arg(fileName);
+    QString text = tr("Are you sure you want to move \"%1\" to the trash?\n\n"
+                      "The map is also removed from the world. This can't be "
+                      "undone.").arg(fileName);
 
     if (manager->isDocumentModified(mapDocument))
         text.append(QLatin1String("\n\n"))
             .append(tr("The map has unsaved changes, which will be lost."));
 
     const int answer = QMessageBox::warning(
-            MainWindow::instance(), tr("Delete Map File"),
+            MainWindow::instance(), tr("Move Map to Trash"),
             text,
             QMessageBox::Yes | QMessageBox::No,
             QMessageBox::No);
@@ -562,7 +562,7 @@ void AbstractWorldTool::deleteMapFile(WorldDocument *worldDocument,
     // Nothing is changed when the file can't be trashed, so the user is left
     // to deal with whatever is holding on to it
     if (!QFile::moveToTrash(mapFileName)) {
-        QMessageBox::critical(MainWindow::instance(), tr("Delete Map File"),
+        QMessageBox::critical(MainWindow::instance(), tr("Move Map to Trash"),
                               tr("Could not move \"%1\" to the trash.").arg(fileName));
         return;
     }
