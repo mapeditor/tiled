@@ -105,6 +105,10 @@ AddUnsavedMapCommand::AddUnsavedMapCommand(WorldDocument *worldDocument,
 
 void AddUnsavedMapCommand::redo()
 {
+    // Once the map is saved it gets its own add command, which adds it back
+    if (!mMapDocument->fileName().isEmpty())
+        return;
+
     mWorldDocument->addUnsavedMap(mMapDocument, mRect);
 }
 
