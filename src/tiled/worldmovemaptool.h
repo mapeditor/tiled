@@ -45,8 +45,11 @@ public:
                     Qt::KeyboardModifiers modifiers) override;
     void mousePressed(QGraphicsSceneMouseEvent *event) override;
     void mouseReleased(QGraphicsSceneMouseEvent *event) override;
+    void modifiersChanged(Qt::KeyboardModifiers modifiers) override;
 
     void languageChanged() override;
+
+    void populateToolBar(QToolBar *toolBar) override;
 
 protected:
     void startResizing(MapDocument *map, int handle, const QPointF &scenePos);
@@ -81,6 +84,9 @@ protected:
     QPoint mResizeSceneOffset;
     QSize mResizeNewSize;
     QPoint mResizeOffset;
+
+    // turn this on (or hold Alt) to create maps, so they aren't made by accident
+    QAction *mCreateMapAction;
 
     // map creation drag state, in world coordinates
     bool mCreatingMap = false;

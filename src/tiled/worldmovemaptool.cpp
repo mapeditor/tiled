@@ -20,6 +20,7 @@
 
 #include "worldmovemaptool.h"
 
+#include "actionmanager.h"
 #include "changeworld.h"
 #include "documentmanager.h"
 #include "layer.h"
@@ -35,6 +36,7 @@
 #include "worlddocument.h"
 #include "zoomable.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QKeyEvent>
 #include <QMenu>
@@ -74,9 +76,17 @@ WorldMoveMapTool::WorldMoveMapTool(QObject *parent)
                         QIcon(QLatin1String(":images/22/world-move-tool.png")),
                         QKeySequence(Qt::Key_N),
                         parent)
+    , mCreateMapAction(new QAction(this))
     , mCreatePreview(new SelectionRectangle)
 {
     mCreatePreview->setVisible(false);
+
+    mCreateMapAction->setIcon(QIcon(QLatin1String(":images/24/document-new.png")));
+    mCreateMapAction->setCheckable(true);
+    ActionManager::registerAction(mCreateMapAction, "CreateMapInWorld");
+    connect(mCreateMapAction, &QAction::toggled, this, &WorldMoveMapTool::refreshCursor);
+
+    languageChanged();
 }
 
 WorldMoveMapTool::~WorldMoveMapTool()
@@ -307,10 +317,15 @@ void WorldMoveMapTool::openUnsavedMap(MapDocument *map)
                                                       view->zoomable()->scale());
 }
 
-// a new map can be dragged out in empty space
+// a new map can be dragged out in empty space, but only when the button is on
+// or Alt is held
 bool WorldMoveMapTool::canCreateMap() const
 {
     if (targetMap())
+        return false;
+
+    const bool altHeld = QApplication::keyboardModifiers() & Qt::AltModifier;
+    if (!mCreateMapAction->isChecked() && !altHeld)
         return false;
 
     auto worldDocument = worldForMap(mapDocument());
@@ -512,11 +527,26 @@ void WorldMoveMapTool::finishMoving()
     setStatusInfo(QString());
 }
 
+// update the cursor when Alt is pressed or released
+void WorldMoveMapTool::modifiersChanged(Qt::KeyboardModifiers)
+{
+    refreshCursor();
+}
+
 void WorldMoveMapTool::languageChanged()
 {
     setName(tr("World Tool"));
+    mCreateMapAction->setText(tr("Create maps by dragging in empty space (or hold Alt)"));
 
     AbstractWorldTool::languageChanged();
+}
+
+void WorldMoveMapTool::populateToolBar(QToolBar *toolBar)
+{
+    AbstractWorldTool::populateToolBar(toolBar);
+
+    toolBar->addSeparator();
+    toolBar->addAction(mCreateMapAction);
 }
 
 void WorldMoveMapTool::refreshCursor()
