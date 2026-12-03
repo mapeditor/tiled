@@ -23,6 +23,8 @@
 #include "actionmanager.h"
 #include "changeevents.h"
 #include "changetilewangid.h"
+#include "maprenderer.h"
+#include "objectgroup.h"
 #include "pannableviewhelper.h"
 #include "preferences.h"
 #include "stylehelper.h"
@@ -160,6 +162,18 @@ void TileDelegate::paint(QPainter *painter,
     else
         mTilesetView->imageMissingIcon().paint(painter, targetRect, Qt::AlignBottom | Qt::AlignLeft);
 
+    if (mTilesetView->showCollisionShapes() && tile->objectGroup() && !tile->objectGroup()->isEmpty()
+            && !tile->size().isEmpty() && !targetRect.isEmpty()) {
+        QTransform transform;
+        transform.translate(targetRect.x(), targetRect.y());
+        transform.scale(qreal(targetRect.width()) / tile->width(),
+                        qreal(targetRect.height()) / tile->height());
+
+        painter->save();
+        painter->setClipRect(option.rect.adjusted(0, 0, -extra, -extra), Qt::IntersectClip);
+        TileCollisionRenderer(tile, Preferences::instance()->objectLineWidth()).draw(painter, transform);
+        painter->restore();
+    }
 
     // Overlay with film strip when animated
     if (mTilesetView->markAnimatedTiles() && tile->isAnimated())
@@ -337,6 +351,13 @@ TilesetView::TilesetView(QWidget *parent)
 
     connect(prefs, &Preferences::showTilesetGridChanged,
             this, &TilesetView::setDrawGrid);
+
+    auto updateCollisionShapes = [this] {
+        if (mShowCollisionShapes)
+            viewport()->update();
+    };
+    connect(prefs, &Preferences::objectLineWidthChanged, this, updateCollisionShapes);
+    connect(prefs, &Preferences::propertyTypesChanged, this, updateCollisionShapes);
 
     connect(StyleHelper::instance(), &StyleHelper::styleApplied,
             this, &TilesetView::updateBackgroundColor);
@@ -535,6 +556,15 @@ void TilesetView::setRelocateTiles(bool enabled)
         setDragDropMode(QTableView::NoDragDrop);
 
     setMouseTracking(true);
+    viewport()->update();
+}
+
+void TilesetView::setShowCollisionShapes(bool enabled)
+{
+    if (mShowCollisionShapes == enabled)
+        return;
+
+    mShowCollisionShapes = enabled;
     viewport()->update();
 }
 
@@ -849,6 +879,13 @@ void TilesetView::onChange(const ChangeEvent &change)
     switch (change.type) {
     case ChangeEvent::DocumentReloaded:
         refreshColumnCount();
+        break;
+    case ChangeEvent::ObjectsChanged:
+    case ChangeEvent::MapObjectsAdded:
+    case ChangeEvent::MapObjectsChanged:
+    case ChangeEvent::MapObjectsRemoved:
+        if (mShowCollisionShapes)
+            viewport()->update();
         break;
     case ChangeEvent::WangSetChanged: {
         auto &wangSetChange = static_cast<const WangSetChangeEvent&>(change);
