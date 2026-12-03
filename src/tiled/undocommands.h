@@ -67,6 +67,7 @@ enum UndoCommands {
     Cmd_ChangeTilesetTileOffset,
     Cmd_ChangeWangColorName,
     Cmd_ChangeWangSetName,
+    Cmd_EditTileCollision,
     Cmd_EraseTiles,
     Cmd_PaintTileLayer,
     Cmd_SetMapRect,

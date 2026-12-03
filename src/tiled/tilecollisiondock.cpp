@@ -49,6 +49,7 @@
 #include "tileset.h"
 #include "tilesetdocument.h"
 #include "toolmanager.h"
+#include "undocommands.h"
 #include "utils.h"
 #include "zoomable.h"
 
@@ -66,12 +67,42 @@
 #include <QUndoStack>
 #include <QVBoxLayout>
 
+#include <utility>
+
 namespace Tiled {
 
 namespace preferences {
 static Preference<QVariant> objectsViewVisibility { "TileCollisionDock/ObjectsViewVisibility", TileCollisionDock::Hidden };
 static Preference<QByteArray> splitterState { "TileCollisionDock/SplitterState" };
 } // namespace preferences
+
+namespace {
+
+class EditTileCollision : public ChangeTileObjectGroup
+{
+public:
+    using ChangeTileObjectGroup::ChangeTileObjectGroup;
+
+    enum Step { First, Merged, ReturnedToStart };
+    Step step = First;
+
+    int id() const override { return Cmd_EditTileCollision; }
+
+    bool mergeWith(const QUndoCommand *other) override
+    {
+        const auto next = static_cast<const EditTileCollision *>(other);
+        if (next->step == First)
+            return false;
+
+        // redo() already installed the latest shapes. Keep our original group
+        // for undo. A save or intervening tileset edit can split a gesture, in
+        // which case returning to its start still changes the tileset.
+        setObsolete(step == First && next->step == ReturnedToStart);
+        return true;
+    }
+};
+
+} // namespace
 
 TileCollisionDock::TileCollisionDock(QWidget *parent)
     : QDockWidget(parent)
@@ -438,6 +469,7 @@ void TileCollisionDock::setTile(Tile *tile)
 
         mMapScene->setSelectedTool(mToolManager->selectedTool());
 
+        mDummyUndoIndex = 0;
         connect(mDummyMapDocument->undoStack(), &QUndoStack::indexChanged,
                 this, &TileCollisionDock::applyChanges);
 
@@ -463,8 +495,9 @@ void TileCollisionDock::setTile(Tile *tile)
     }
 }
 
-void TileCollisionDock::applyChanges()
+void TileCollisionDock::applyChanges(int index)
 {
+    const int previousIndex = std::exchange(mDummyUndoIndex, index);
     if (mSynchronizing)
         return;
 
@@ -475,7 +508,19 @@ void TileCollisionDock::applyChanges()
 
     QUndoStack *undoStack = mTilesetDocument->undoStack();
     mApplyingChanges = true;
-    undoStack->push(new ChangeTileObjectGroup(mTilesetDocument, mTile, std::move(clonedGroup)));
+    auto command = new EditTileCollision(mTilesetDocument, mTile, std::move(clonedGroup));
+    // indexChanged also fires when a push merges with the current command.
+    // If the merged command became obsolete, the index moves back instead.
+    if (index == previousIndex)
+        command->step = EditTileCollision::Merged;
+    else if (index < previousIndex && index == mDummyMapDocument->undoStack()->count()) {
+        command->step = EditTileCollision::ReturnedToStart;
+        // The drag may continue past its starting point. Prevent its next
+        // update from merging into the previous gesture on the dummy stack.
+        mDummyMapDocument->undoStack()->setClean();
+    }
+
+    undoStack->push(command);
     mApplyingChanges = false;
 }
 

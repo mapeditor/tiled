@@ -101,7 +101,7 @@ protected:
     void changeEvent(QEvent *e) override;
 
 private:
-    void applyChanges();
+    void applyChanges(int index);
     void documentChanged(const ChangeEvent &change);
     void tileObjectGroupChanged(Tile*);
     void tilesetTileOffsetChanged(Tileset *tileset);
@@ -142,6 +142,7 @@ private:
     QAction *mActionMoveUp;
     QAction *mActionMoveDown;
     QAction *mActionObjectProperties;
+    int mDummyUndoIndex = 0;
     bool mApplyingChanges = false;
     bool mSynchronizing = false;
     bool mHasSelectedObjects = false;
