@@ -5,6 +5,7 @@
 * Added a configurable world grid with snapping for maps (by Kanishka, #4534)
 * Added drag-to-resize for maps in the world view, usable even when they are not part of a world (by Kanishka, #4545, #4562)
 * Added an action to create a world containing the current map (by Kanishka, #4562)
+* Added creating new maps in a world by dragging and moving map files to the trash (by Kanishka, #4590)
 * Made switching to the previously selected tool when pressing its shortcut again optional and off by default (by dogboydog, #4540)
 * Persisted collapsed state of the properties groups in the session (#4561)
 * Added support for assigning keyboard shortcuts to the dock view toggles (#4598)

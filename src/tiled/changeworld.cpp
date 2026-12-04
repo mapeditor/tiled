@@ -23,6 +23,7 @@
 
 #include "documentmanager.h"
 #include "world.h"
+#include "worlddocument.h"
 #include "worldmanager.h"
 
 #include <QCoreApplication>
@@ -92,6 +93,52 @@ void RemoveMapCommand::redo()
 }
 
 
+AddRemoveUnsavedMapCommand::AddRemoveUnsavedMapCommand(WorldDocument *worldDocument,
+                                                       const MapDocumentPtr &mapDocument,
+                                                       const QRect &rect,
+                                                       Operation operation)
+    : QUndoCommand(operation == Add
+                   ? QCoreApplication::translate("Undo Commands", "Add Map to World")
+                   : QCoreApplication::translate("Undo Commands", "Remove Map from World"))
+    , mWorldDocument(worldDocument)
+    , mMapDocument(mapDocument)
+    , mRect(rect)
+    , mOperation(operation)
+{
+}
+
+void AddRemoveUnsavedMapCommand::redo()
+{
+    if (mOperation == Add) {
+        // Once the map is saved it gets its own add command, which adds it back
+        if (!mMapDocument->fileName().isEmpty())
+            return;
+
+        addMap();
+    } else {
+        removeMap();
+    }
+}
+
+void AddRemoveUnsavedMapCommand::undo()
+{
+    if (mOperation == Add)
+        removeMap();
+    else
+        addMap();
+}
+
+void AddRemoveUnsavedMapCommand::addMap()
+{
+    mWorldDocument->addUnsavedMap(mMapDocument, mRect);
+}
+
+void AddRemoveUnsavedMapCommand::removeMap()
+{
+    mWorldDocument->removeUnsavedMap(mMapDocument.data());
+}
+
+
 SetMapRectCommand::SetMapRectCommand(WorldDocument *worldDocument,
                                      const QString &mapName,
                                      const QRect &rect)
@@ -151,6 +198,34 @@ bool SetWorldGridCommand::mergeWith(const QUndoCommand *other)
     mSize = o->mSize;
     setObsolete(childCount() == 0 && mSize == mPreviousSize);
     return true;
+}
+
+
+SetUnsavedMapPos::SetUnsavedMapPos(MapDocument *mapDocument,
+                                   const QPoint &from,
+                                   const QPoint &to,
+                                   QUndoCommand *parent)
+    : QUndoCommand(parent)
+    , mMapDocument(mapDocument)
+    , mFrom(from)
+    , mTo(to)
+{}
+
+void SetUnsavedMapPos::setPos(QPoint pos)
+{
+    auto worldDocument = WorldManager::instance().worldForMap(mMapDocument);
+    if (!worldDocument)
+        return;
+
+    // Only apply when the current position matches the expected state, to
+    // avoid clobbering other changes
+    QRect rect = worldDocument->mapRect(mMapDocument);
+    const QPoint expectedPos = (pos == mTo) ? mFrom : mTo;
+    if (rect.topLeft() != expectedPos)
+        return;
+
+    rect.moveTo(pos);
+    worldDocument->setUnsavedMapRect(mMapDocument, rect);
 }
 
 

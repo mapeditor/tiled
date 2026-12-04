@@ -162,6 +162,7 @@ public:
 
     enum { MaxRecentFiles = 12 };
     void addRecentFile(const QString &fileName);
+    void removeRecentFile(const QString &fileName);
 
     QStringList recentProjects() const;
     QString recentProjectPath() const;

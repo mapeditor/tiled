@@ -152,6 +152,13 @@ void Session::addRecentFile(const QString &fileName)
     scheduleSync();
 }
 
+void Session::removeRecentFile(const QString &fileName)
+{
+    const QString absoluteFilePath = QDir::cleanPath(QFileInfo(fileName).absoluteFilePath());
+    if (recentFiles.removeAll(absoluteFilePath) > 0)
+        scheduleSync();
+}
+
 void Session::clearRecentFiles()
 {
     recentFiles.clear();
