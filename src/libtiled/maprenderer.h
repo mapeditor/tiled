@@ -320,6 +320,28 @@ inline QPointF MapRenderer::pixelToScreenCoords(const QPointF &point) const
 
 
 /**
+ * Prepares a tile's collision shapes for drawing at one or more positions.
+ */
+class TILEDSHARED_EXPORT TileCollisionRenderer
+{
+public:
+    TileCollisionRenderer(const Tile *tile, qreal lineWidth, qreal painterScale = 1);
+
+    void draw(QPainter *painter, const QTransform &tileTransform) const;
+
+private:
+    struct Shape {
+        QPainterPath path;
+        QColor color;
+        bool polyline;
+    };
+
+    QVector<Shape> mShapes;
+    QPen mShadowPen;
+    QPointF mShadowOffset;
+};
+
+/**
  * A utility class for rendering cells.
  */
 class CellRenderer
