@@ -490,7 +490,7 @@ jobs:
         curl -sLO https://github.com/getsentry/sentry-native/releases/download/${SENTRY_VERSION}/sentry-native.zip
         mkdir sentry-native
         pushd sentry-native
-        unzip -q ../sentry-native.zip
+        cmake -E tar xf ../sentry-native.zip
         # Fixes compilation of crashpad against the mingw-w64 headers
         # shipped with the Qt MinGW toolchain
         patch -p1 < ../dist/win/sentry-native-mingw.patch
@@ -505,7 +505,7 @@ jobs:
         curl -sLO https://github.com/getsentry/sentry-native/releases/download/${SENTRY_VERSION}/sentry-native.zip
         mkdir sentry-native
         pushd sentry-native
-        unzip -q ../sentry-native.zip
+        cmake -E tar xf ../sentry-native.zip
         cmake -B build -A ARM64 -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSENTRY_BACKEND=crashpad -DSENTRY_BUILD_TESTS=OFF -DSENTRY_BUILD_EXAMPLES=OFF
         cmake --build build --parallel --config RelWithDebInfo
         cmake --install build --prefix install --config RelWithDebInfo
@@ -574,7 +574,8 @@ jobs:
         # sentry-cli cannot read. Convert them to Breakpad symbol files with
         # dump_syms, renaming them so the module name matches the binary.
         curl -sLO https://github.com/mozilla/dump_syms/releases/download/v2.3.9/dump_syms-x86_64-pc-windows-msvc.zip
-        unzip -q -o dump_syms-x86_64-pc-windows-msvc.zip -d dump_syms-dist
+        mkdir -p dump_syms-dist
+        cmake -E chdir dump_syms-dist cmake -E tar xf ../dump_syms-x86_64-pc-windows-msvc.zip
         DUMP_SYMS=$(find dump_syms-dist -name dump_syms.exe)
         mkdir syms modules
         find release/install-root -name '*.debug' | while read -r f; do
