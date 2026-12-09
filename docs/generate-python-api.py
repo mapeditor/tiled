@@ -69,15 +69,15 @@ def find_block(text: str, start: int) -> tuple[str, int]:
 def parse_method_table(block: str):
     entries = []
     pattern = re.compile(
-        r'\(\s*char\s*\*\)\s*"([^"]+)"\s*,\s*\(PyCFunction\)\s*[^,]+,\s*[^,]+,\s*('
+        r'\(\s*char\s*\*\)\s*"([^"]+)"\s*,\s*\(PyCFunction\)\s*(\w+),\s*([^,]+),\s*('
         + STRING_RE
         + r"|NULL)\s*\}",
         re.S,
     )
     for m in pattern.finditer(block):
         name = m.group(1)
-        doc = None if m.group(2) == "NULL" else decode_c_string(m.group(2)[1:-1])
-        entries.append((name, doc))
+        doc = None if m.group(4) == "NULL" else decode_c_string(m.group(4)[1:-1])
+        entries.append((name, doc, m.group(2), m.group(3)))
     return entries
 
 
@@ -123,16 +123,46 @@ def rst_lines_for_doc(doc: str, indent: str = "   "):
     return lines
 
 
-def method_signature(name: str, doc):
+def recover_signature(text: str, wrapper: str, flags: str, name: str) -> str:
+    """Recover an argument list for a method whose binding has no docstring.
+
+    Overloaded wrappers dispatch to variant functions (``_wrap_...__0`` etc.)
+    whose bodies declare a ``keywords[]`` array with the argument names.
+    """
+    if "METH_NOARGS" in flags:
+        return f"{name}()"
+    for cand in (wrapper + "__0", wrapper):
+        for m in re.finditer(re.escape(cand) + r"\(", text):
+            seg = text[m.start() : m.start() + 2500]
+            km = re.search(r"keywords\[\] = \{([^}]*)\}", seg)
+            if km and "PyArg_ParseTupleAndKeywords" in seg[: km.end() + 400]:
+                args = [a for a in re.findall(r'"([^"]+)"', km.group(1)) if a != "NULL"]
+                return f"{name}({', '.join(args)})"
+    return f"{name}(...)"
+
+
+def parse_module_names(text: str):
+    """Map each *_functions table to the Python module it is registered on."""
+    modules = {}
+    pattern = re.compile(
+        r'struct PyModuleDef \w+ = \{\s*PyModuleDef_HEAD_INIT,\s*"([^"]+)",.*?\b(\w+_functions)\s*,',
+        re.S,
+    )
+    for m in pattern.finditer(text):
+        modules[m.group(2)] = m.group(1)
+    return modules
+
+
+def method_signature(name: str, doc, fallback: str = ""):
     if doc:
         first = doc.strip().splitlines()[0].strip()
         if first.startswith(name + "("):
             return first
-    return name
+    return fallback or name
 
 
-def emit_method(out: list[str], name: str, doc):
-    sig = method_signature(name, doc)
+def emit_method(out: list[str], name: str, doc, fallback: str = ""):
+    sig = method_signature(name, doc, fallback)
     out.append(f".. method:: {sig}")
     out.append("   :no-index:")
     out.append("")
@@ -163,21 +193,24 @@ def main() -> int:
     out.append("   regenerate it after changing the Python bindings.")
     out.append("")
 
+    modules = parse_module_names(text)
     for funcs_name in sorted(k for k in tables if k.endswith("_functions")):
         entries = tables[funcs_name]
         if not entries:
             continue
-        title = f"Module ``{funcs_name}`` functions"
+        title = f"Module ``{modules.get(funcs_name, funcs_name)}`` functions"
         out.append(title)
         out.append("-" * len(title))
         out.append("")
-        for name, doc in entries:
-            sig = method_signature(name, doc)
+        for name, doc, wrapper, flags in entries:
+            fallback = "" if doc else recover_signature(text, wrapper, flags, name)
+            sig = method_signature(name, doc, fallback)
             out.append(f".. function:: {sig}")
             out.append("   :no-index:")
             out.append("")
             body = rst_lines_for_doc("\n".join(doc.strip().splitlines()[1:])) if doc else []
-            out.extend(body if body else [""])
+            out.extend(body)
+            out.append("")
         out.append("")
 
     for t in types:
@@ -190,8 +223,9 @@ def main() -> int:
         if t["doc"]:
             out.extend(rst_lines_for_doc(t["doc"], indent=""))
             out.append("")
-        for name, doc in methods:
-            emit_method(out, name, doc)
+        for name, doc, wrapper, flags in methods:
+            fallback = "" if doc else recover_signature(text, wrapper, flags, name)
+            emit_method(out, name, doc, fallback)
 
     OUTPUT.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")
     print(f"wrote {OUTPUT} ({len(types)} types, {len(tables)} tables)")
