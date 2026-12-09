@@ -310,9 +310,10 @@ static const struct  {
 
 /*
  * Walks the value tree ourselves rather than relying on
- * RecursiveBehavior::TypedListValues, because the property types JSON format
- * spells the key "propertyType" while TypedListValues emits "propertytype".
- * Hence the context is expected to be in NoRecursion mode.
+ * RecursiveBehavior::TypedListValues. The member key is spelled
+ * "propertytype", like everywhere else; readers still accept the legacy
+ * camelCase spelling found in older project files. The context is expected
+ * to be in NoRecursion mode.
  */
 QJsonValue exportValueToJson(const QVariant &value, const ExportContext &context)
 {
@@ -334,7 +335,7 @@ QJsonValue exportValueToJson(const QVariant &value, const ExportContext &context
             };
 
             if (!itemExportValue.propertyTypeName.isEmpty())
-                member.insert(QStringLiteral("propertyType"), itemExportValue.propertyTypeName);
+                member.insert(QStringLiteral("propertytype"), itemExportValue.propertyTypeName);
 
             jsonArray.append(member);
         }
@@ -371,7 +372,7 @@ QJsonObject ClassPropertyType::toJson(const ExportContext &context) const
         };
 
         if (!exportValue.propertyTypeName.isEmpty())
-            member.insert(QStringLiteral("propertyType"), exportValue.propertyTypeName);
+            member.insert(QStringLiteral("propertytype"), exportValue.propertyTypeName);
 
         members.append(member);
     }
@@ -690,7 +691,9 @@ void PropertyTypes::ensureMembersResolvedHelper(const QVariant &value, const Exp
 void PropertyTypes::ensureMembersResolved(const QVariantMap &valueMap, const ExportContext &context)
 {
     // In case we find a class reference, make sure that class is resolved
-    const QString propertyTypeName = valueMap.value(QStringLiteral("propertyType")).toString();
+    QString propertyTypeName = valueMap.value(QStringLiteral("propertytype")).toString();
+    if (propertyTypeName.isEmpty())
+        propertyTypeName = valueMap.value(QStringLiteral("propertyType")).toString();
     if (auto propertyType = findPropertyValueTypePriv(propertyTypeName))
         if (propertyType->isClass())
             resolveMemberValues(static_cast<ClassPropertyType*>(propertyType), context);
@@ -736,7 +739,9 @@ QVariant PropertyTypes::resolveValue(ClassPropertyType *classType,
     ExportValue exportValue;
     exportValue.value = map.value(QStringLiteral("value"));
     exportValue.typeName = map.value(QStringLiteral("type")).toString();
-    exportValue.propertyTypeName = map.value(QStringLiteral("propertyType")).toString();
+    exportValue.propertyTypeName = map.value(QStringLiteral("propertytype")).toString();
+    if (exportValue.propertyTypeName.isEmpty())
+        exportValue.propertyTypeName = map.value(QStringLiteral("propertyType")).toString();
 
     // Remove any members that would result in a circular reference
     if (auto propertyType = findPropertyValueType(exportValue.propertyTypeName)) {
