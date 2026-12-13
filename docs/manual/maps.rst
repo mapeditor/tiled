@@ -70,9 +70,9 @@ tile orientations:
    * - Stagger Axis
      - Hex Tile Orientation
    * - X
-     - Pointy-top
+     - Flat-top
    * - Y
-     - Straight-top
+     - Pointy-top
 
 
 .. raw:: html
