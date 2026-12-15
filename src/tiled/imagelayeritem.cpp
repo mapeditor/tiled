@@ -23,6 +23,7 @@
 
 #include "mapdocument.h"
 #include "maprenderer.h"
+#include "mapscene.h"
 
 #include <QPainter>
 #include <QStyleOptionGraphicsItem>
@@ -55,6 +56,15 @@ void ImageLayerItem::paint(QPainter *painter,
 {
     // TODO: Display a border around the layer when selected
     MapRenderer *renderer = mMapDocument->renderer();
+    QPointF offset = static_cast<MapScene*>(scene())->absolutePositionForLayer(*imageLayer());
+    QRectF clip = QRectF(renderer->mapBoundingRect()).translated(-offset);
+    QRectF exposed = option->exposedRect;
+
+    // Clips the layer to the map's size
+    exposed &= clip;
+    if (exposed.isNull())
+        exposed = clip;
+
     painter->setCompositionMode(layer()->compositionMode());
-    renderer->drawImageLayer(painter, imageLayer(), option->exposedRect);
+    renderer->drawImageLayer(painter, imageLayer(), exposed);
 }
