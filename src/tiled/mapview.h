@@ -33,6 +33,7 @@ class MapObject;
 class MapDocument;
 class MapScene;
 class PannableViewHelper;
+class RulerWidget;
 class TileAnimationDriver;
 class Zoomable;
 
@@ -128,6 +129,7 @@ private:
     void scrollBy(QPoint distance);
 
     void setMapDocument(MapDocument *mapDocument);
+    void updateRulerGeometry();
 
     MapDocument *mMapDocument = nullptr;
     QPoint mLastMousePos;
@@ -143,6 +145,10 @@ private:
 
     PanDirections mPanDirections;
     TileAnimationDriver *mPanningDriver;
+
+    RulerWidget *mHorizontalRuler = nullptr;
+    RulerWidget *mVerticalRuler   = nullptr;
+    QWidget     *mRulerCorner     = nullptr;
 };
 
 /**
