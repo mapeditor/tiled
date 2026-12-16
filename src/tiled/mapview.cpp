@@ -20,7 +20,6 @@
 
 #include "mapview.h"
 
-#include "changeevents.h"
 #include "flexiblescrollbar.h"
 #include "mapdocument.h"
 #include "mapobject.h"
@@ -29,7 +28,6 @@
 #include "objectgroup.h"
 #include "pannableviewhelper.h"
 #include "preferences.h"
-#include "rulerwidget.h"
 #include "rulerwidget.h"
 #include "tileanimationdriver.h"
 #include "utils.h"
@@ -555,7 +553,6 @@ void MapView::resizeEvent(QResizeEvent *event)
         updateSceneRect(s->sceneRect());
 
     QGraphicsView::resizeEvent(event);
-    updateRulerGeometry();
     updateRulerGeometry();
 }
 

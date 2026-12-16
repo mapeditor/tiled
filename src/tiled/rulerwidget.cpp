@@ -31,6 +31,13 @@
 
 using namespace Tiled;
 
+namespace {
+
+// Minimum distance in pixels between two labels, to keep them readable.
+constexpr int kMinimumLabelSpacing = 40;
+
+} // namespace
+
 RulerWidget::RulerWidget(Orientation orientation, MapView *mapView)
     : QWidget(mapView)
     , mOrientation(orientation)
@@ -51,26 +58,15 @@ void RulerWidget::setMapDocument(MapDocument *mapDocument)
 
 void RulerWidget::paintEvent(QPaintEvent *)
 {
-    if (!mMapDocument)
-        return;
-
-    MapRenderer *renderer = mMapDocument->renderer();
-
-    Preferences *prefs = Preferences::instance();
-
-    const QSize gridMajor = prefs->gridMajor();
-
-    // --- Styling: use palette colors so we respect the application theme ---
-    const QPalette pal      = palette();
-    const QColor bgColor    = pal.color(QPalette::Window);
-    const QColor textColor  = pal.color(QPalette::WindowText);
-    const QColor tickColor  = pal.color(QPalette::Mid);
-    const QColor borderColor= pal.color(QPalette::Dark);
+    const QPalette pal = palette();
+    const QColor bgColor = pal.color(QPalette::Window);
+    const QColor textColor = pal.color(QPalette::WindowText);
+    const QColor tickColor = pal.color(QPalette::Mid);
+    const QColor borderColor = pal.color(QPalette::Dark);
     constexpr int fontSize = 9;
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::TextAntialiasing);
-
     painter.fillRect(rect(), bgColor);
 
     painter.setPen(QPen(borderColor, 1));
@@ -79,70 +75,86 @@ void RulerWidget::paintEvent(QPaintEvent *)
     else
         painter.drawLine(rect().topRight(), rect().bottomRight());
 
-    // Map the viewport's visible rect into scene coordinates, then ask the
-    // renderer to convert scene → tile coords.
-    // mapView->viewport()->rect() is in viewport widget coords.
-    // mapToScene converts viewport coords → scene coords.
-    const QRect  vpRect    = mMapView->viewport()->rect();
-    const QRectF sceneRect = mMapView->mapToScene(vpRect).boundingRect();
+    if (!mMapDocument)
+        return;
+
+    const MapRenderer *renderer = mMapDocument->renderer();
+    Preferences *prefs = Preferences::instance();
 
     QFont font = painter.font();
     font.setPixelSize(fontSize);
     painter.setFont(font);
 
-    if (mOrientation == Orientation::Horizontal) {
-        // Determine the tile X range visible in the viewport
+    // Map the visible part of the viewport to scene coordinates, so that the
+    // renderer can tell us which tile range is visible.
+    const QRect vpRect = mMapView->viewport()->rect();
+    const QRectF sceneRect = mMapView->mapToScene(vpRect).boundingRect();
+
+    const bool horizontal = (mOrientation == Orientation::Horizontal);
+
+    // Labels go on the major grid, but when it is disabled, or when zooming out
+    // would make them overlap, we fall back to a multiple of the tile size that
+    // leaves enough room for the labels.
+    const QSize gridMajor = prefs->gridMajor();
+    const int majorStep = horizontal ? gridMajor.width() : gridMajor.height();
+
+    const QPointF tileOrigin = renderer->tileToPixelCoords(0, 0);
+    const QPointF tileNext = renderer->tileToPixelCoords(1, 1);
+    const qreal tilePixels = horizontal ? (tileNext.x() - tileOrigin.x())
+                                        : (tileNext.y() - tileOrigin.y());
+    const qreal tileSpacing = tilePixels * mMapView->transform().m11();
+
+    int labelStep = qMax(majorStep, 1);
+    if (tileSpacing > 0 && labelStep * tileSpacing < kMinimumLabelSpacing) {
+        const int needed = int(std::ceil(kMinimumLabelSpacing / (tileSpacing * labelStep)));
+        labelStep = qMin(labelStep * needed, 1000000);
+    }
+
+    if (horizontal) {
         const int xMin = static_cast<int>(std::floor(renderer->pixelToTileCoords(sceneRect.topLeft()).x()));
-        const int xMax = static_cast<int>(std::ceil (renderer->pixelToTileCoords(sceneRect.topRight()).x()));
+        const int xMax = static_cast<int>(std::ceil(renderer->pixelToTileCoords(sceneRect.topRight()).x()));
 
         for (int x = xMin; x <= xMax; ++x) {
             const qreal sceneX = renderer->tileToPixelCoords(x, 0).x();
-            // Convert scene X → viewport X → ruler widget X
-            // (ruler widget is positioned at (RULER_SIZE, 0) relative to MapView,
-            //  but its x=0 aligns with viewport x=0 because of how we position it)
             const int widgetX = mMapView->mapFromScene(QPointF(sceneX, 0)).x();
 
             if (widgetX < 0 || widgetX > width())
                 continue;
 
-            const bool isMajor = gridMajor.width() != 0 && (x % gridMajor.width()) == 0;
+            painter.setPen(QPen(tickColor, 1));
 
-            if (isMajor) {
-                painter.setPen(QPen(tickColor, 1));
+            if (x % labelStep == 0) {
                 painter.drawLine(widgetX, height() - 8, widgetX, height());
                 painter.setPen(textColor);
                 painter.drawText(QRect(widgetX - 20, 2, 40, height() - 10),
                                  Qt::AlignCenter, QString::number(x));
             } else {
-                painter.setPen(QPen(tickColor, 1));
                 painter.drawLine(widgetX, height() - 4, widgetX, height());
             }
         }
     } else {
         const int yMin = static_cast<int>(std::floor(renderer->pixelToTileCoords(sceneRect.topLeft()).y()));
-        const int yMax = static_cast<int>(std::ceil (renderer->pixelToTileCoords(sceneRect.bottomLeft()).y()));
+        const int yMax = static_cast<int>(std::ceil(renderer->pixelToTileCoords(sceneRect.bottomLeft()).y()));
 
         for (int y = yMin; y <= yMax; ++y) {
-            const qreal sceneY  = renderer->tileToPixelCoords(0, y).y();
-            const int   widgetY = mMapView->mapFromScene(QPointF(0, sceneY)).y();
+            const qreal sceneY = renderer->tileToPixelCoords(0, y).y();
+            const int widgetY = mMapView->mapFromScene(QPointF(0, sceneY)).y();
 
             if (widgetY < 0 || widgetY > height())
                 continue;
 
-            const bool isMajor = gridMajor.height() != 0 && (y % gridMajor.height()) == 0;
+            painter.setPen(QPen(tickColor, 1));
 
-            if (isMajor) {
-                painter.setPen(QPen(tickColor, 1));
+            if (y % labelStep == 0) {
                 painter.drawLine(width() - 8, widgetY, width(), widgetY);
-                painter.setPen(textColor);
                 painter.save();
+                painter.setPen(textColor);
                 painter.translate(width() / 2, widgetY);
                 painter.rotate(-90);
                 painter.drawText(QRect(-20, -fontSize / 2 - 1, 40, fontSize + 2),
                                  Qt::AlignCenter, QString::number(y));
                 painter.restore();
             } else {
-                painter.setPen(QPen(tickColor, 1));
                 painter.drawLine(width() - 4, widgetY, width(), widgetY);
             }
         }

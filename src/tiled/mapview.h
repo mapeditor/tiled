@@ -21,7 +21,6 @@
 #pragma once
 
 #include "preferences.h"
-#include "rulerwidget.h"
 
 #include <QGraphicsView>
 #include <QPinchGesture>
@@ -82,9 +81,6 @@ public:
     void forceCenterOn(QPointF pos, const Layer &layer);
 
     void setUseOpenGL(bool useOpenGL);
-
-    RulerWidget *horizontalRuler() const { return mHorizontalRuler; }
-    RulerWidget *verticalRuler()   const { return mVerticalRuler; }
 
 protected:
     bool event(QEvent *event) override;
