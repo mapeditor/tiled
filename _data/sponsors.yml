@@ -58,6 +58,11 @@
   banner: sponsors/views4you.png
   sponsor: https://opencollective.com/buy-youtube-views-views4you
 
+- name: Le Petit Journal
+  url: https://lepetitjournal.com/jeux/de
+  banner: sponsors/lepetitjournal.png
+  sponsor: https://github.com/eliasnord-wq
+
 - name: Fun88 Thailand
   url: https://www.fun88thh.com/th/
   banner: sponsors/fun88.png
@@ -126,4 +131,3 @@
 - name: Line Awesome
   url: https://icons8.com/line-awesome
   banner: sponsors/line-awesome.png
-
