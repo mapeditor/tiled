@@ -21,6 +21,7 @@
 #pragma once
 
 #include "expressionspinbox.h"
+#include "tilededitor_global.h"
 
 #include <QComboBox>
 #include <QLabel>
@@ -354,7 +355,7 @@ private:
 /**
  * A property label widget, which can be a header or just be expandable.
  */
-class PropertyLabel : public ElidingLabel
+class TILED_EDITOR_EXPORT PropertyLabel : public ElidingLabel
 {
     Q_OBJECT
 
@@ -417,6 +418,7 @@ signals:
 protected:
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
     // Protected by QPointer because PropertyWidget might outlive the Property

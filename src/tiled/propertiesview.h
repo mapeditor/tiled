@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include "tilededitor_global.h"
+
 #include <QHash>
 #include <QIcon>
 #include <QMap>
@@ -43,7 +45,7 @@ class PropertyLabel;
 /**
  * A property represents a named value that can create its own edit widget.
  */
-class Property : public QObject
+class TILED_EDITOR_EXPORT Property : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
@@ -155,7 +157,7 @@ public:
  * A property that can have sub-properties. The GroupProperty owns the sub-
  * properties and will delete them when it is deleted.
  */
-class GroupProperty : public Property
+class TILED_EDITOR_EXPORT GroupProperty : public Property
 {
     Q_OBJECT
     Q_PROPERTY(bool expanded READ isExpanded WRITE setExpanded NOTIFY expandedChanged)
@@ -553,7 +555,7 @@ public:
 /**
  * A scrollable view that displays a tree of properties.
  */
-class PropertiesView : public QScrollArea
+class TILED_EDITOR_EXPORT PropertiesView : public QScrollArea
 {
     Q_OBJECT
 
@@ -576,11 +578,13 @@ public:
 
 signals:
     void selectedPropertiesChanged();
+    void emptyAreaDoubleClicked();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
