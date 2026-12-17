@@ -115,6 +115,7 @@ QWidget *Property::createLabel(int level, QWidget *parent)
         connect(this, &Property::toolTipChanged, label, &PropertyLabel::setToolTip);
         connect(this, &Property::modifiedChanged, label, &PropertyLabel::setModified);
         connect(this, &Property::selectedChanged, label, &PropertyLabel::setSelected);
+        connect(label, &PropertyLabel::doubleClicked, this, &Property::renameRequested);
     }
 
     if (displayMode() == Property::DisplayMode::Header)
@@ -1360,6 +1361,11 @@ PropertiesView::PropertyWidgets PropertiesView::createPropertyWidgets(Property *
     rowLayout->setContentsMargins(0, 0, 0, 0);
 
     rowWidget->setSelectable(property->actions().testFlag(Property::Action::Select));
+
+    connect(property, &Property::renameRequested, this, [this, property = QPointer<Property>(property)] {
+        if (property)
+            emit propertyRenameRequested(property);
+    });
 
     connect(rowWidget, &PropertyWidget::mousePressed, this, [=](Qt::MouseButton button, Qt::KeyboardModifiers modifiers) {
         if (modifiers & Qt::ShiftModifier) {

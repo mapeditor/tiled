@@ -919,11 +919,12 @@ bool PropertyLabel::event(QEvent *event)
     }
         [[fallthrough]];
     case QEvent::MouseButtonDblClick:
-        if (m_expandable) {
-            if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+            if (m_expandable)
                 setExpanded(!m_expanded);
-                return true;
-            }
+            else
+                emit doubleClicked();
+            return true;
         }
         break;
 
