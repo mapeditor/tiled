@@ -1,9 +1,15 @@
 with (import <nixpkgs> {});
 mkShell {
   buildInputs = [ ruby bundler ];
+  # Native extensions link against the exact Ruby build from the Nix store.
+  BUNDLE_APP_CONFIG = ".bundle/nix";
+  BUNDLE_PATH = "vendor/bundle/${builtins.baseNameOf ruby.outPath}";
   shellHook = ''
-    bundle config set path 'vendor/bundle'
-    bundle install
-    bundle exec jekyll serve --drafts --livereload
+    serve() {
+      bundle install && ./_source/serve.sh
+    }
+    if [[ $- == *i* ]]; then
+      serve
+    fi
   '';
 }
