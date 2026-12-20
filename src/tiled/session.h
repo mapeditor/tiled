@@ -185,6 +185,7 @@ public:
     void setProject(const QString &fileName);
 
     void addRecentFile(const QString &fileName);
+    void removeRecentFile(const QString &fileName);
     void clearRecentFiles();
 
     void setOpenFiles(const QStringList &fileNames);

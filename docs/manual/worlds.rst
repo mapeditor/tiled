@@ -85,6 +85,25 @@ Removing Maps
     toolbar. Alternatively, right-click a map in the map editor and select the
     'Remove ... from World ...' action from the context menu.
 
+.. raw:: html
+
+    <div class="new">New in Tiled 1.13</div>
+
+Creating Maps
+    Enable the 'Create maps by dragging in empty space' button on the toolbar,
+    then drag out a rectangle in an empty part of the world. You can also hold
+    'Alt' while dragging to create a single map without enabling the button.
+    The new map gets the size of the rectangle and uses the same format, tile
+    size and tilesets as the current map. It opens right away, so it can be
+    edited. The map only becomes part of the world file once it has been saved.
+    You can abort creating a map by hitting 'Escape' or by right-clicking.
+
+Moving Maps to the Trash
+    Right-click another map in the map editor and select the 'Move ... to
+    Trash' action from the context menu. After confirming, the map file is
+    moved to the trash and the map is removed from all loaded worlds. This
+    can't be undone from within Tiled.
+
 Moving Maps
     Simply drag around maps within the map editor. You can abort moving a map
     by hitting 'Escape' or by right-clicking.

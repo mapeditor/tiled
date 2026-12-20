@@ -642,6 +642,12 @@ void Preferences::addRecentFile(const QString &fileName)
     emit recentFilesChanged();
 }
 
+void Preferences::removeRecentFile(const QString &fileName)
+{
+    Session::current().removeRecentFile(fileName);
+    emit recentFilesChanged();
+}
+
 QStringList Preferences::recentProjects() const
 {
     return get<QStringList>("Project/RecentProjects");

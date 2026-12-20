@@ -1162,6 +1162,10 @@ void DocumentManager::fileChanged(const QString &fileName)
     // Always update potentially changed read-only state
     document->setReadOnly(fileInfo.exists() && !fileInfo.isWritable());
 
+    // A map moved to the trash can't be reloaded, so skip it when it isn't open
+    if (!fileInfo.exists() && findDocument(document) == -1)
+        return;
+
     // Ignore change event when it seems to be our own save
     if (fileInfo.lastModified() == document->lastSaved())
         return;

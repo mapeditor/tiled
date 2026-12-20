@@ -22,6 +22,8 @@
 
 #include "abstractworldtool.h"
 
+#include <QPointer>
+
 namespace Tiled {
 
 class MapItem;
@@ -34,26 +36,39 @@ public:
     explicit WorldMoveMapTool(QObject *parent = nullptr);
     ~WorldMoveMapTool() override;
 
+    void activate(MapScene *scene) override;
+    void deactivate(MapScene *scene) override;
+
     void keyPressed(QKeyEvent *event) override;
     void mouseEntered() override;
     void mouseMoved(const QPointF &pos,
                     Qt::KeyboardModifiers modifiers) override;
     void mousePressed(QGraphicsSceneMouseEvent *event) override;
     void mouseReleased(QGraphicsSceneMouseEvent *event) override;
+    void modifiersChanged(Qt::KeyboardModifiers modifiers) override;
 
     void languageChanged() override;
+
+    void populateToolBar(QToolBar *toolBar) override;
 
 protected:
     void startResizing(MapDocument *map, int handle, const QPointF &scenePos);
     void startMoving(MapDocument *map, const QPointF &scenePos);
+    void startCreating(const QPointF &scenePos);
     void finishResizing();
     void finishMoving();
+    void finishCreating();
     void abortMoving();
     void abortResizing();
+    void abortCreating();
     void refreshCursor();
+
+    bool canCreateMap() const;
 
     void moveMap(MapDocument *document, QPoint moveBy);
     void updateResizingMap(const QPointF &pos, Qt::KeyboardModifiers modifiers);
+    void updateCreatingMap(const QPointF &pos, Qt::KeyboardModifiers modifiers);
+    void openUnsavedMap(MapDocument *map);
 
     // drag state
     MapDocument *mDraggingMap = nullptr;
@@ -69,6 +84,19 @@ protected:
     QPoint mResizeSceneOffset;
     QSize mResizeNewSize;
     QPoint mResizeOffset;
+
+    // turn this on (or hold Alt) to create maps, so they aren't made by accident
+    QAction *mCreateMapAction;
+
+    // map creation drag state, in world coordinates
+    bool mCreatingMap = false;
+    QPoint mCreateStartWorldPos;
+    QRect mCreateWorldRect;
+    std::unique_ptr<SelectionRectangle> mCreatePreview;
+
+    // an unsaved map that was clicked, opened on release. A QPointer, since
+    // the map can be removed before the mouse is released
+    QPointer<MapDocument> mClickedUnsavedMap;
 };
 
 } // namespace Tiled
