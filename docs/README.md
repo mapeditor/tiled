@@ -49,7 +49,7 @@ make.bat html
 
 ### Using a Different Language
 
-Add `O=-Dlanguage=<language>` to the above command, where `<language>` should be replaced by a language code like `fr`, `de`, etc.
+Add `-O -Dlanguage=<language>` to the above command, where `<language>` should be replaced by a language code like `fr`, `de`, etc.
 
 ## Updating Translation Files
 
