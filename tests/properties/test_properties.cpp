@@ -66,25 +66,25 @@ constexpr auto propertyTypesJson = R"([
         "members": [
             {
                 "name": "enumFlagsInt",
-                "propertyType": "EnumFlagsInt",
+                "propertytype": "EnumFlagsInt",
                 "type": "int",
                 "value": 6
             },
             {
                 "name": "enumFlagsString",
-                "propertyType": "EnumFlagsString",
+                "propertytype": "EnumFlagsString",
                 "type": "string",
                 "value": "B,C"
             },
             {
                 "name": "enumInt",
-                "propertyType": "EnumInt",
+                "propertytype": "EnumInt",
                 "type": "int",
                 "value": 0
             },
             {
                 "name": "enumString",
-                "propertyType": "EnumString",
+                "propertytype": "EnumString",
                 "type": "string",
                 "value": "A"
             }
