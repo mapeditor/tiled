@@ -28,6 +28,7 @@ or tileset itself).
    export-other
    export-custom
    python
+   python-api
    export-image
 
 .. note::

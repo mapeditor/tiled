@@ -142,9 +142,9 @@ to the Console, which can be enabled in *View > Views and Toolbars
 API Reference
 -------------
 
-It would be nice to have the full API reference documented here, but for
-now please check out the `source file`_ for available classes and
-methods.
+The full API reference is generated from the bindings; see
+:doc:`Python API Reference <python-api>`. The binding definitions can
+also be inspected in the `source file`_.
 
 .. note::
 
@@ -155,3 +155,4 @@ methods.
 .. _source file: https://github.com/mapeditor/tiled/blob/master/src/plugins/python/tiledbinding.py
 .. _open issues related to Python support: https://github.com/mapeditor/tiled/issues?utf8=%E2%9C%93&q=is%3Aissue+is%3Aopen+python+in%3Atitle
 .. _#2091: https://github.com/mapeditor/tiled/issues/2091
+
