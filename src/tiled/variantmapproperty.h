@@ -23,6 +23,7 @@
 #include "properties.h"
 #include "propertiesview.h"
 #include "propertytype.h"
+#include "tilededitor_global.h"
 
 #include <QSet>
 
@@ -44,7 +45,7 @@ public:
 /**
  * A property that creates child properties based on a QVariantMap value.
  */
-class VariantMapProperty : public GroupProperty
+class TILED_EDITOR_EXPORT VariantMapProperty : public GroupProperty
 {
     Q_OBJECT
 

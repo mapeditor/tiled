@@ -2384,6 +2384,14 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
             this, &PropertiesWidget::showContextMenu);
     connect(mPropertiesView, &PropertiesView::selectedPropertiesChanged,
             this, &PropertiesWidget::updateActions);
+    connect(mPropertiesView, &PropertiesView::propertyRenameRequested,
+            this, [this] (Property *property) {
+        if (property->actions().testFlag(Property::Action::Select))
+            mPropertiesView->setSelectedProperties({ property });
+        updateActions();
+        if (mActionRenameProperty->isEnabled())
+            mActionRenameProperty->trigger();
+    });
 
     retranslateUi();
 }

@@ -21,6 +21,7 @@
 #pragma once
 
 #include "session.h"
+#include "tilededitor_global.h"
 
 #include <QIcon>
 #include <QPointer>
@@ -45,7 +46,7 @@ class VariantListProperty;
  * allow adding and removing properties. It also implements cut, copy and paste
  * actions and the context menu.
  */
-class PropertiesWidget : public QWidget
+class TILED_EDITOR_EXPORT PropertiesWidget : public QWidget
 {
     Q_OBJECT
 
