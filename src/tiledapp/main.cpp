@@ -94,6 +94,7 @@ private:
     void setExportDetachTemplateInstances();
     void setExportResolveObjectTypesAndProperties();
     void setExportMinimized();
+    void setExportRemoveUnusedTilesets();
     void showExportFormats();
     void setCompatibilityVersion();
     void evaluateScript();
@@ -244,6 +245,11 @@ CommandLineHandler::CommandLineHandler()
                 QLatin1String("--minimize"),
                 tr("Minimize the exported file by omitting unnecessary whitespace"));
 
+    option<&CommandLineHandler::setExportRemoveUnusedTilesets>(
+                QChar(),
+                QLatin1String("--remove-unused-tilesets"),
+                tr("Export the map without tilesets that are not used"));
+
     option<&CommandLineHandler::startNewInstance>(
                 QChar(),
                 QLatin1String("--new-instance"),
@@ -319,6 +325,11 @@ void CommandLineHandler::setExportResolveObjectTypesAndProperties()
 void CommandLineHandler::setExportMinimized()
 {
     exportOptions |= Preferences::ExportMinimized;
+}
+
+void CommandLineHandler::setExportRemoveUnusedTilesets()
+{
+    exportOptions |= Preferences::RemoveUnusedTilesets;
 }
 
 void CommandLineHandler::showExportFormats()

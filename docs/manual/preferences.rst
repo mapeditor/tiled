@@ -80,6 +80,12 @@ Minimize output
     Omits unnecessary whitespace in the output file. This option is supported
     for XML (TMX and TSX), JSON and Lua formats.
 
+Remove unused tilesets
+    Removes tilesets that are referenced by the map but not used by any of its
+    layers from the exported map. The tilesets of the map in the editor are
+    left unchanged, and the relative order of the remaining tilesets is
+    preserved.
+
 These options are also available as options when exporting using the
 command-line.
 

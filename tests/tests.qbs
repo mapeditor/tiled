@@ -5,6 +5,7 @@ Project {
 
     references: [
         "automapping",
+        "exporthelper",
         "mapreader",
         "properties",
         "scriptmodule",

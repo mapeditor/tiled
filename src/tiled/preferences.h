@@ -130,6 +130,7 @@ public:
         DetachTemplateInstances         = 0x2,
         ResolveObjectTypesAndProperties = 0x4,
         ExportMinimized                 = 0x8,
+        RemoveUnusedTilesets            = 0x10,
     };
     Q_DECLARE_FLAGS(ExportOptions, ExportOption)
 

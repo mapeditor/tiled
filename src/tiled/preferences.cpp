@@ -509,6 +509,8 @@ Preferences::ExportOptions Preferences::exportOptions() const
         options |= ResolveObjectTypesAndProperties;
     if (get("Export/Minimized", false))
         options |= ExportMinimized;
+    if (get("Export/RemoveUnusedTilesets", false))
+        options |= RemoveUnusedTilesets;
 
     return options;
 }
@@ -528,6 +530,9 @@ void Preferences::setExportOption(Preferences::ExportOption option, bool value)
     case ExportMinimized:
         setValue(QLatin1String("Export/Minimized"), value);
         break;
+    case RemoveUnusedTilesets:
+        setValue(QLatin1String("Export/RemoveUnusedTilesets"), value);
+        break;
     }
 }
 
@@ -542,6 +547,8 @@ bool Preferences::exportOption(Preferences::ExportOption option) const
         return get("Export/ResolveObjectTypesAndProperties", false);
     case ExportMinimized:
         return get("Export/Minimized", false);
+    case RemoveUnusedTilesets:
+        return get("Export/RemoveUnusedTilesets", false);
     }
     return false;
 }

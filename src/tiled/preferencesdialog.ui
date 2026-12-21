@@ -94,6 +94,16 @@
             </property>
            </widget>
           </item>
+          <item row="4" column="0">
+           <widget class="QCheckBox" name="removeUnusedTilesets">
+            <property name="toolTip">
+             <string>Removes tilesets that are not used by any layer from exported maps. The tilesets of the map in the editor are not changed.</string>
+            </property>
+            <property name="text">
+             <string>Remove unused tilesets</string>
+            </property>
+           </widget>
+          </item>
           <item row="3" column="0">
            <widget class="QCheckBox" name="minimizeOutput">
             <property name="toolTip">
@@ -701,6 +711,7 @@
   <tabstop>detachTemplateInstances</tabstop>
   <tabstop>resolveObjectTypesAndProperties</tabstop>
   <tabstop>minimizeOutput</tabstop>
+  <tabstop>removeUnusedTilesets</tabstop>
   <tabstop>displayNewsCheckBox</tabstop>
   <tabstop>displayNewVersionCheckBox</tabstop>
   <tabstop>sendCrashReports</tabstop>
