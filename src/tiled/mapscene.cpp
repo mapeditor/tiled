@@ -24,6 +24,7 @@
 #include "mapscene.h"
 
 #include "abstracttool.h"
+#include "abstractworldtool.h"
 #include "addremovemapobject.h"
 #include "containerhelpers.h"
 #include "debugdrawitem.h"
@@ -604,26 +605,38 @@ void MapScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *mouseEvent)
     }
 }
 
-static const ObjectTemplate *readObjectTemplate(const QMimeData *mimeData)
+static QString draggedFileName(const QMimeData *mimeData)
 {
     const auto urls = mimeData->urls();
-    if (urls.size() != 1)
+    if (urls.size() != 1 || !urls.first().isLocalFile())
+        return {};
+
+    const QFileInfo info(urls.first().toLocalFile());
+    return info.isFile() ? info.absoluteFilePath() : QString();
+}
+
+static AbstractWorldTool *mapDropTarget(AbstractTool *tool,
+                                        QGraphicsSceneDragDropEvent *event,
+                                        const QString &fileName)
+{
+    auto worldTool = qobject_cast<AbstractWorldTool*>(tool);
+    if (!worldTool || !(event->possibleActions() & Qt::CopyAction) || !worldTool->canDropMap(fileName))
         return nullptr;
 
-    const QString fileName = urls.first().toLocalFile();
-    if (fileName.isEmpty())
-        return nullptr;
+    // Adding a reference to a map must never move the source file.
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+    return worldTool;
+}
 
-    const QFileInfo info(fileName);
-    if (info.isDir())
-        return nullptr;
-
-    auto objectTemplate = TemplateManager::instance()->loadObjectTemplate(info.absoluteFilePath());
+static const ObjectTemplate *readObjectTemplate(const QString &fileName)
+{
+    auto objectTemplate = TemplateManager::instance()->loadObjectTemplate(fileName);
     return objectTemplate->object() ? objectTemplate : nullptr;
 }
 
 /**
- * Override to ignore drag enter events except for templates.
+ * Accept maps with the World Tool and templates on object layers.
  */
 void MapScene::dragEnterEvent(QGraphicsSceneDragDropEvent *event)
 {
@@ -632,11 +645,17 @@ void MapScene::dragEnterEvent(QGraphicsSceneDragDropEvent *event)
     if (!mapDocument())
         return;
 
-    ObjectGroup *objectGroup = dynamic_cast<ObjectGroup*>(mapDocument()->currentLayer());
-    if (!objectGroup)
+    const QString fileName = draggedFileName(event->mimeData());
+    if (fileName.isEmpty())
         return;
 
-    const ObjectTemplate *objectTemplate = readObjectTemplate(event->mimeData());
+    if (mapDropTarget(mSelectedTool, event, fileName))
+        return;
+
+    if (!dynamic_cast<ObjectGroup*>(mapDocument()->currentLayer()))
+        return;
+
+    const ObjectTemplate *objectTemplate = readObjectTemplate(fileName);
     if (!objectTemplate || !mapDocument()->templateAllowed(objectTemplate))
         return;
 
@@ -644,18 +663,27 @@ void MapScene::dragEnterEvent(QGraphicsSceneDragDropEvent *event)
 }
 
 /**
- * Accepts dropping a single template into an object group
+ * Add a map to the current world or a template to an object group.
  */
 void MapScene::dropEvent(QGraphicsSceneDragDropEvent *event)
 {
     if (!mapDocument())
         return;
 
+    const QString fileName = draggedFileName(event->mimeData());
+    if (fileName.isEmpty())
+        return;
+
+    if (auto tool = mapDropTarget(mSelectedTool, event, fileName)) {
+        tool->addMapToWorld(fileName, event->scenePos().toPoint());
+        return;
+    }
+
     ObjectGroup *objectGroup = dynamic_cast<ObjectGroup*>(mapDocument()->currentLayer());
     if (!objectGroup)
         return;
 
-    const ObjectTemplate *objectTemplate = readObjectTemplate(event->mimeData());
+    const ObjectTemplate *objectTemplate = readObjectTemplate(fileName);
     if (!objectTemplate || !mapDocument()->templateAllowed(objectTemplate))
         return;
 

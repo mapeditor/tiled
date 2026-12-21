@@ -25,6 +25,7 @@
 #include "mainwindow.h"
 #include "map.h"
 #include "mapdocument.h"
+#include "mapformat.h"
 #include "maprenderer.h"
 #include "mapscene.h"
 #include "mapview.h"
@@ -338,8 +339,7 @@ void AbstractWorldTool::showContextMenu(QGraphicsSceneMouseEvent *event)
     QMenu menu;
 
     if (auto currentWorldDocument = worldForMap(mapDocument())) {
-        QPoint insertPos = event->scenePos().toPoint();
-        insertPos += mapRect(mapDocument()).topLeft();
+        const QPoint insertPos = event->scenePos().toPoint();
 
         menu.addAction(QIcon(QLatin1String(":images/24/world-map-add-other.png")),
                        tr("Add a Map to World \"%2\"")
@@ -391,8 +391,7 @@ void AbstractWorldTool::addAnotherMapToWorldAtCenter()
 void AbstractWorldTool::addAnotherMapToWorld(QPoint insertPos)
 {
     MapDocument *map = mapDocument();
-    auto worldDocument = worldForMap(map);
-    if (!worldDocument)
+    if (!mapCanBeMoved(map))
         return;
 
     const QDir dir = QFileInfo(map->fileName()).dir();
@@ -405,6 +404,21 @@ void AbstractWorldTool::addAnotherMapToWorld(QPoint insertPos)
     if (fileName.isEmpty())
         return;
 
+    addMapToWorld(fileName, insertPos);
+}
+
+bool AbstractWorldTool::canDropMap(const QString &fileName) const
+{
+    return mapCanBeMoved(mapDocument()) && findSupportingMapFormat(fileName);
+}
+
+void AbstractWorldTool::addMapToWorld(const QString &fileName, QPoint scenePos)
+{
+    MapDocument *map = mapDocument();
+    auto worldDocument = worldForMap(map);
+    if (!worldDocument || !worldDocument->world()->canBeModified())
+        return;
+
     // Open the map if it's already part of one of the loaded worlds
     if (WorldManager::instance().worldForMap(fileName)) {
         DocumentManager::instance()->openFile(fileName);
@@ -412,16 +426,20 @@ void AbstractWorldTool::addAnotherMapToWorld(QPoint insertPos)
     }
 
     QString error;
-    DocumentPtr document = DocumentManager::instance()->loadDocument(fileName, nullptr, &error);
+    auto document = DocumentManager::instance()->loadDocument(fileName, nullptr, &error)
+            .objectCast<MapDocument>();
 
-    if (!document || document->type() != Document::MapDocumentType) {
+    if (!document) {
         QMessageBox::critical(MainWindow::instance(),
                               tr("Error Opening File"),
                               tr("Error opening '%1':\n%2").arg(fileName, error));
         return;
     }
 
-    const QRect rect { snapPoint(insertPos, map), QSize(0, 0) };
+    // The scene is relative to the current map. Snap in world coordinates.
+    const QPoint origin = worldDocument->world()->mapRect(map->fileName()).topLeft();
+    const QSize size = document->renderer()->mapBoundingRect().size();
+    const QRect rect { snapPoint(origin + scenePos, map), size };
 
     auto undoStack = worldDocument->undoStack();
     undoStack->push(new AddMapCommand(worldDocument, fileName, rect));

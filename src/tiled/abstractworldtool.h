@@ -83,6 +83,9 @@ public:
 
     void languageChanged() override;
 
+    bool canDropMap(const QString &fileName) const;
+    void addMapToWorld(const QString &fileName, QPoint scenePos);
+
     QUndoStack *undoStack() override;
     void populateToolBar(QToolBar*) override;
 
