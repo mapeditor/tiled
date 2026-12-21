@@ -71,7 +71,7 @@ static FolderEntry *findEntry(const std::vector<std::unique_ptr<FolderEntry>> &e
 static void collectDirectories(const FolderEntry &entry, QStringList &filePaths)
 {
     for (const auto &childEntry : entry.entries) {
-        if (!childEntry->entries.empty()) {
+        if (childEntry->isDir) {
             filePaths.append(childEntry->filePath);
             collectDirectories(*childEntry, filePaths);
         }
@@ -81,7 +81,7 @@ static void collectDirectories(const FolderEntry &entry, QStringList &filePaths)
 static void findFiles(const FolderEntry &entry, int offset, const QStringList &words, QVector<ProjectModel::Match> &result)
 {
     for (const auto &childEntry : entry.entries) {
-        if (childEntry->entries.empty()) {
+        if (!childEntry->isDir) {
             const auto relativePath = QStringView(childEntry->filePath).mid(offset);
             const int totalScore = Utils::matchingScore(words, relativePath);
 
@@ -526,8 +526,8 @@ void FolderScanner::scan(FolderEntry &folder, QSet<QString> &visitedFolders) con
                 scan(*entry, visitedFolders);
             }
 
-            // Leave out empty directories
-            if (entry->entries.empty())
+            // Keep empty folders as destinations, but skip folders with only filtered files.
+            if (entry->entries.empty() && !QDir(entry->filePath).isEmpty())
                 continue;
         }
 

@@ -51,7 +51,7 @@ public:
     void setImagePath(const QString &path);
     void setTileSize(QSize size);
 
-    SharedTileset createTileset();
+    SharedTileset createTileset(bool allowEmbedding = true);
 
     bool isEmbedded() const;
 

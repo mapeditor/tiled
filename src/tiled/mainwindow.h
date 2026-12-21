@@ -96,6 +96,9 @@ public:
      */
     bool openFile(const QString &fileName, FileFormat *fileFormat = nullptr);
 
+    void newMap(const QString &directory = QString());
+    bool newTileset(const QString &directory = QString());
+    void unloadWorld(const QSharedPointer<WorldDocument> &worldDocument);
     WorldDocument *createNewWorld(const QString &suggestedFileName = QString());
 
     bool addRecentProjectsActions(QMenu *menu) const;
@@ -115,7 +118,6 @@ protected:
     void resizeEvent(QResizeEvent *) override;
 
 private:
-    void newMap();
     void openFileDialog();
     void openFileInProject();
     void searchActions();
@@ -161,7 +163,6 @@ private:
     void setLayoutLocked(bool locked);
     void resetToDefaultLayout();
 
-    bool newTileset(const QString &path = QString());
     void reloadTilesetImages();
     void addExternalTileset();
     void addAutomappingRulesTileset();
