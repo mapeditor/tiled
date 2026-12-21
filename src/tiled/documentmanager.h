@@ -113,7 +113,7 @@ public:
 
     bool saveDocument(Document *document);
     bool saveDocument(Document *document, const QString &fileName);
-    bool saveDocumentAs(Document *document);
+    bool saveDocumentAs(Document *document, const QString &directory = QString());
 
     void closeCurrentDocument();
     void closeAllDocuments();

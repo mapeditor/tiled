@@ -540,7 +540,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
     ActionManager::registerMenu(mNewLayerMenu, "NewLayer");
     ActionManager::registerMenu(mGroupLayerMenu, "GroupLayer");
 
-    connect(mUi->actionNewMap, &QAction::triggered, this, &MainWindow::newMap);
+    connect(mUi->actionNewMap, &QAction::triggered, this, [this] { newMap(); });
     connect(mUi->actionNewTileset, &QAction::triggered, this, [this] { newTileset(); });
     connect(mUi->actionOpen, &QAction::triggered, this, &MainWindow::openFileDialog);
     connect(mUi->actionOpenFileInProject, &QAction::triggered, this, &MainWindow::openFileInProject);
@@ -634,10 +634,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
                 text.append(QLatin1Char('*'));
 
             mUi->menuUnloadWorld->addAction(text, this, [this, worldDocument] {
-                if (!confirmSaveWorld(worldDocument.data()))
-                    return;
-
-                WorldManager::instance().unloadWorld(worldDocument);
+                unloadWorld(worldDocument);
             });
         }
         if (WorldManager::instance().worlds().count() >= 2) {
@@ -999,7 +996,7 @@ void MainWindow::resizeEvent(QResizeEvent *e)
         updatePopupGeometry(e->size());
 }
 
-void MainWindow::newMap()
+void MainWindow::newMap(const QString &directory)
 {
     NewMapDialog newMapDialog(this);
     MapDocumentPtr mapDocument = newMapDialog.createMap();
@@ -1010,6 +1007,8 @@ void MainWindow::newMap()
     emit mDocumentManager->documentCreated(mapDocument.data());
 
     mDocumentManager->addDocument(mapDocument);
+    if (!directory.isEmpty())
+        mDocumentManager->saveDocumentAs(mapDocument.data(), directory);
 }
 
 void MainWindow::initializeSession()
@@ -1281,6 +1280,12 @@ bool MainWindow::confirmAllSave()
             return false;
 
     return true;
+}
+
+void MainWindow::unloadWorld(const WorldDocumentPtr &worldDocument)
+{
+    if (confirmSaveWorld(worldDocument.data()))
+        WorldManager::instance().unloadWorld(worldDocument);
 }
 
 bool MainWindow::confirmSaveWorld(WorldDocument *worldDocument)
@@ -1850,18 +1855,18 @@ void MainWindow::setLayoutLocked(bool locked)
         toolBar->setMovable(!locked);
 }
 
-bool MainWindow::newTileset(const QString &path)
+bool MainWindow::newTileset(const QString &directory)
 {
     Session &session = Session::current();
 
-    const QString startLocation = path.isEmpty()
+    const QString startLocation = directory.isEmpty()
             ? session.lastPath(Session::ImageFile)
-            : path;
+            : directory;
 
     NewTilesetDialog newTileset(this);
     newTileset.setImagePath(startLocation);
 
-    SharedTileset tileset = newTileset.createTileset();
+    SharedTileset tileset = newTileset.createTileset(directory.isEmpty());
     if (!tileset)
         return false;
 
@@ -1877,7 +1882,7 @@ bool MainWindow::newTileset(const QString &path)
         // Save new external tileset and open it
         auto tilesetDocument = TilesetDocumentPtr::create(tileset);
         emit mDocumentManager->documentCreated(tilesetDocument.data());
-        if (!mDocumentManager->saveDocumentAs(tilesetDocument.data()))
+        if (!mDocumentManager->saveDocumentAs(tilesetDocument.data(), directory))
             return false;
         mDocumentManager->addDocument(tilesetDocument);
     }

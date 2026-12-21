@@ -129,7 +129,7 @@ void NewTilesetDialog::setTileSize(QSize size)
  * Shows the dialog and returns the created tileset. Returns 0 if the
  * dialog was cancelled.
  */
-SharedTileset NewTilesetDialog::createTileset()
+SharedTileset NewTilesetDialog::createTileset(bool allowEmbedding)
 {
     bool couldEmbed = false;
     if (auto document = DocumentManager::instance()->currentDocument()) {
@@ -139,7 +139,9 @@ SharedTileset NewTilesetDialog::createTileset()
         }
     }
 
-    mUi->embedded->setEnabled(couldEmbed);
+    if (!allowEmbedding)
+        mUi->embedded->setChecked(false);
+    mUi->embedded->setEnabled(couldEmbed && allowEmbedding);
 
     setMode(CreateTileset);
 
@@ -238,7 +240,8 @@ void NewTilesetDialog::tryAccept()
 
     if (mMode == CreateTileset) {
         session::tilesetType = mUi->tilesetType->currentIndex();
-        session::embedInMap = mUi->embedded->isChecked();
+        if (mUi->embedded->isEnabled())
+            session::embedInMap = mUi->embedded->isChecked();
     }
 
     mNewTileset = tileset;

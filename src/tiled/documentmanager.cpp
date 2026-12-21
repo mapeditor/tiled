@@ -53,6 +53,7 @@
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -698,7 +699,7 @@ bool DocumentManager::saveDocument(Document *document, const QString &fileName)
  *
  * @return <code>true</code> on success, <code>false</code> on failure
  */
-bool DocumentManager::saveDocumentAs(Document *document)
+bool DocumentManager::saveDocumentAs(Document *document, const QString &directory)
 {
     QString selectedFilter;
     QString fileName = document->fileName();
@@ -708,9 +709,8 @@ bool DocumentManager::saveDocumentAs(Document *document)
 
     auto getSaveFileName = [&](const QString &filter, const QString &defaultFileName) {
         if (fileName.isEmpty()) {
-            fileName = fileDialogStartLocation();
-            fileName += QLatin1Char('/');
-            fileName += defaultFileName;
+            const QDir dir(directory.isEmpty() ? fileDialogStartLocation() : directory);
+            fileName = dir.filePath(defaultFileName);
             fileName += Utils::firstExtension(selectedFilter);
         }
 

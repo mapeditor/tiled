@@ -22,9 +22,14 @@
 
 #include "actionmanager.h"
 #include "addremovetileset.h"
+#include "changeworld.h"
 #include "documentmanager.h"
+#include "mainwindow.h"
+#include "mapdocument.h"
 #include "mapdocumentactionhandler.h"
 #include "mapeditor.h"
+#include "mapformat.h"
+#include "maprenderer.h"
 #include "objecttemplate.h"
 #include "preferences.h"
 #include "projectmanager.h"
@@ -34,12 +39,22 @@
 #include "tilesetdock.h"
 #include "tilesetmanager.h"
 #include "utils.h"
+#include "world.h"
+#include "worldmanager.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QBoxLayout>
+#include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QScopedValueRollback>
 #include <QScrollBar>
@@ -84,6 +99,11 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
 
 private:
+    void copyFile(const QString &source, const QDir &directory);
+    void addFolderActions(QMenu &menu, const QString &path);
+    void addWorldActions(QMenu &menu, const QString &path);
+    void addMapToWorld(const QString &path, const WorldDocumentPtr &document);
+
     void onActivated(const QModelIndex &index);
     void onRowsInserted(const QModelIndex &parent);
 
@@ -332,6 +352,146 @@ QString ProjectView::filePath(const QModelIndex &index) const
     return mProjectModel->filePath(mProxyModel->mapToSource(index));
 }
 
+void ProjectView::copyFile(const QString &source, const QDir &directory)
+{
+    const QFileInfo info(source);
+    QString name = info.fileName();
+    const QString base = info.completeBaseName().isEmpty() ? name : info.completeBaseName();
+    const QString suffix = name.mid(base.size());
+    for (int i = 1; directory.exists(name); ++i) {
+        const QString copy = i == 1 ? tr("%1 - Copy").arg(base)
+                                    : tr("%1 - Copy (%2)").arg(base, QString::number(i));
+        name = copy + suffix;
+    }
+
+    QFile file(source);
+    if (!file.copy(directory.filePath(name)))
+        QMessageBox::critical(this, tr("Error Copying File"), file.errorString());
+}
+
+void ProjectView::addFolderActions(QMenu &menu, const QString &path)
+{
+    const QDir dir(path);
+    menu.addAction(tr("New Map..."), [path] { MainWindow::instance()->newMap(path); });
+    menu.addAction(tr("New Tileset..."), [path] { MainWindow::instance()->newTileset(path); });
+    menu.addAction(tr("New World..."), [dir] {
+        MainWindow::instance()->createNewWorld(dir.filePath(tr("untitled.world")));
+    });
+    menu.addAction(tr("New Folder..."), [this, dir] {
+        bool ok;
+        const QString name = QInputDialog::getText(this, tr("New Folder"), tr("Folder name:"),
+                                                   QLineEdit::Normal, QString(), &ok).trimmed();
+        if (!ok)
+            return;
+
+        if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")
+                || name.contains(QLatin1Char('/')) || name.contains(QLatin1Char('\\'))
+                || QDir::isAbsolutePath(name)
+                || !dir.mkdir(name)) {
+            QMessageBox::warning(this, tr("New Folder"),
+                                 tr("Could not create the folder. Check the name and permissions."));
+        }
+    });
+    menu.addSeparator();
+
+    const auto mime = QApplication::clipboard()->mimeData();
+    const auto urls = mime ? mime->urls() : QList<QUrl>();
+    const QString source = urls.size() == 1 ? urls.first().toLocalFile() : QString();
+    menu.addAction(tr("Paste"), [this, source, dir] {
+        copyFile(source, dir);
+    })->setEnabled(QFileInfo(source).isFile());
+    menu.addAction(ActionManager::action("RefreshProjectFolders"));
+}
+
+void ProjectView::addMapToWorld(const QString &path, const WorldDocumentPtr &document)
+{
+    auto &manager = WorldManager::instance();
+    if (!document)
+        return;
+    auto world = document->world();
+    if (!world->canBeModified() || manager.findWorld(document->fileName()) != document)
+        return;
+
+    if (auto existing = manager.worldForMap(path)) {
+        QMessageBox::information(this, tr("Add Map to World"),
+                                 tr("This map already belongs to %1.").arg(existing->displayName()));
+        return;
+    }
+
+    QString error;
+    auto map = DocumentManager::instance()->loadDocument(path, nullptr, &error).objectCast<MapDocument>();
+    if (!map) {
+        QMessageBox::critical(this, tr("Error Opening Map"),
+                              tr("Could not open %1.\n%2").arg(path, error));
+        return;
+    }
+
+    // Use the same placement as adding the current map with the World Tool.
+    QRect rect = map->renderer()->mapBoundingRect();
+    if (!world->maps.isEmpty()) {
+        const QRect last = world->maps.last().rect;
+        rect.moveTo(last.right() + 1, last.top());
+    }
+    document->undoStack()->push(new AddMapCommand(document.data(), path, rect));
+}
+
+void ProjectView::addWorldActions(QMenu &menu, const QString &path)
+{
+    auto &manager = WorldManager::instance();
+    if (path.endsWith(QLatin1String(".world"))) {
+        auto document = manager.findWorld(path);
+        if (!document) {
+            menu.addAction(tr("Load World"), [this, path] {
+                QString error;
+                if (!WorldManager::instance().loadWorld(path, &error))
+                    QMessageBox::critical(this, tr("Error Loading World"), error);
+            });
+            return;
+        }
+
+        menu.addAction(tr("Save World"), [document] {
+            DocumentManager::instance()->saveDocument(document.data());
+        })->setEnabled(document->isModified());
+        menu.addAction(tr("Unload World"), [document] {
+            MainWindow::instance()->unloadWorld(document);
+        });
+        if (document->world()->canBeModified()) {
+            menu.addAction(tr("Add Map..."), [this, document] {
+                FormatHelper<MapFormat> helper(FileFormat::ReadWrite, tr("All Files (*)"));
+                const QString file = QFileDialog::getOpenFileName(this, tr("Add Map to World"),
+                                                                  QFileInfo(document->fileName()).path(),
+                                                                  helper.filter());
+                if (!file.isEmpty())
+                    addMapToWorld(file, document);
+            });
+        }
+    } else if (findSupportingMapFormat(path)) {
+        if (auto document = manager.worldForMap(path)) {
+            if (document->world()->canBeModified()) {
+                menu.addAction(tr("Remove from World \"%1\"").arg(document->displayName()), [document, path] {
+                    if (document->world()->mapIndex(path) >= 0)
+                        document->undoStack()->push(new RemoveMapCommand(document.data(), path));
+                });
+            }
+        } else {
+            auto subMenu = menu.addMenu(tr("Add to World"));
+            for (const auto &target : manager.worlds()) {
+                if (target->world()->canBeModified()) {
+                    subMenu->addAction(target->displayName(), [this, path, target] {
+                        addMapToWorld(path, target);
+                    })->setToolTip(target->fileName());
+                }
+            }
+            subMenu->addAction(tr("New World..."), [this, path] {
+                const QFileInfo info(path);
+                const auto name = info.dir().filePath(info.completeBaseName() + QLatin1String(".world"));
+                if (auto world = MainWindow::instance()->createNewWorld(name))
+                    addMapToWorld(path, WorldManager::instance().findWorld(world->fileName()));
+            });
+        }
+    }
+}
+
 void ProjectView::contextMenuEvent(QContextMenuEvent *event)
 {
     const auto index = indexAt(event->pos());
@@ -341,10 +501,14 @@ void ProjectView::contextMenuEvent(QContextMenuEvent *event)
     if (index.isValid()) {
         const auto path = filePath(index);
 
-        Utils::addFileManagerActions(menu, path);
-
-        if (QFileInfo { path }.isFile()) {
+        const QFileInfo info(path);
+        if (info.isDir()) {
+            addFolderActions(menu, path);
+        } else if (info.isFile()) {
+            menu.addAction(tr("Open"), [path] { DocumentManager::instance()->openFile(path); });
             Utils::addOpenWithSystemEditorAction(menu, path);
+            menu.addSeparator();
+            addWorldActions(menu, path);
 
             auto mapDocumentActionHandler = MapDocumentActionHandler::instance();
             auto mapDocument = mapDocumentActionHandler->mapDocument();
@@ -380,6 +544,28 @@ void ProjectView::contextMenuEvent(QContextMenuEvent *event)
                 }
             }
         }
+
+        if (info.isFile()) {
+            menu.addSeparator();
+            menu.addAction(tr("Copy"), [path] {
+                auto mime = new QMimeData;
+                mime->setUrls({ QUrl::fromLocalFile(path) });
+                QApplication::clipboard()->setMimeData(mime);
+            });
+            menu.addAction(tr("Duplicate"), [this, path] {
+                copyFile(path, QFileInfo(path).dir());
+            });
+        }
+
+        menu.addSeparator();
+        Utils::addFileManagerActions(menu, path);
+        auto root = index;
+        while (root.parent().isValid())
+            root = root.parent();
+        const QDir base(filePath(root));
+        menu.addAction(tr("Copy Relative Path"), [base, path] {
+            QApplication::clipboard()->setText(QDir::toNativeSeparators(base.relativeFilePath(path)));
+        });
 
         if (!index.parent().isValid()) {
             menu.addSeparator();
