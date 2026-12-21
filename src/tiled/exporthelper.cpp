@@ -20,9 +20,12 @@
 
 #include "exporthelper.h"
 
+#include "map.h"
 #include "mapobject.h"
 #include "objectgroup.h"
 #include "wangset.h"
+
+#include <QSet>
 
 namespace Tiled {
 
@@ -129,6 +132,17 @@ const Map *ExportHelper::prepareExportMap(const Map *map, std::unique_ptr<Map> &
 
     if (mOptions.testFlag(Preferences::ResolveObjectTypesAndProperties))
         resolveProperties(exportMap.get());
+
+    // Remove tilesets that are referenced by the map but not used by any of
+    // its layers. This happens after detaching templates, since that can add
+    // tilesets used by templated tile objects.
+    if (mOptions.testFlag(Preferences::RemoveUnusedTilesets)) {
+        const QSet<SharedTileset> usedTilesets = exportMap->usedTilesets();
+        for (int i = exportMap->tilesetCount() - 1; i >= 0; --i) {
+            if (!usedTilesets.contains(exportMap->tilesetAt(i)))
+                exportMap->removeTilesetAt(i);
+        }
+    }
 
     const auto tilesets = exportMap->tilesets();    // needs a copy
     for (const SharedTileset &tileset : tilesets) {

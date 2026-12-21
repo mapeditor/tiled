@@ -324,6 +324,10 @@
         <translation>Export the map or tileset with types and properties resolved</translation>
     </message>
     <message>
+        <source>Export the map without tilesets that are not used</source>
+        <translation>Export the map without tilesets that are not used</translation>
+    </message>
+    <message>
         <location line="+10"/>
         <source>Start a new instance, even if an instance is already running</source>
         <translation>Start a new instance, even if an instance is already running</translation>
@@ -1837,6 +1841,14 @@ Line %1, column %2</source>
         <location line="+3"/>
         <source>Minimize output</source>
         <translation>Minimize output</translation>
+    </message>
+    <message>
+        <source>Removes tilesets that are not used by any layer from exported maps. The tilesets of the map in the editor are not changed.</source>
+        <translation>Removes tilesets that are not used by any layer from exported maps. The tilesets of the map in the editor are not changed.</translation>
+    </message>
+    <message>
+        <source>Remove unused tilesets</source>
+        <translation>Remove unused tilesets</translation>
     </message>
     <message>
         <location line="+210"/>
