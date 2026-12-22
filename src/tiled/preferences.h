@@ -65,6 +65,7 @@ public:
     bool showGrid() const;
     bool showWorldGrid() const;
     bool snapToWorldGrid() const;
+    bool showMapRulers() const;
     bool showTileObjectOutlines() const;
     bool showTileAnimations() const;
     bool showTileCollisionShapes() const;
@@ -204,6 +205,7 @@ public slots:
     void setShowGrid(bool showGrid);
     void setShowWorldGrid(bool showWorldGrid);
     void setSnapToWorldGrid(bool snapToWorldGrid);
+    void setShowMapRulers(bool enabled);
     void setShowTileObjectOutlines(bool enabled);
     void setShowTileAnimations(bool enabled);
     void setShowTileCollisionShapes(bool enabled);
@@ -231,6 +233,7 @@ signals:
     void showGridChanged(bool showGrid);
     void showWorldGridChanged(bool showWorldGrid);
     void snapToWorldGridChanged(bool snapToWorldGrid);
+    void showMapRulersChanged(bool enabled);
     void showTileObjectOutlinesChanged(bool enabled);
     void showTileAnimationsChanged(bool enabled);
     void showTileCollisionShapesChanged(bool enabled);

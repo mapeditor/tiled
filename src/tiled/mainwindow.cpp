@@ -299,6 +299,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
     ActionManager::registerAction(mUi->actionSaveAll, "SaveAll");
     ActionManager::registerAction(mUi->actionSaveAs, "SaveAs");
     ActionManager::registerAction(mUi->actionShowGrid, "ShowGrid");
+    ActionManager::registerAction(mUi->actionShowMapRulers, "ShowMapRulers");
     ActionManager::registerAction(mUi->actionShowObjectReferences, "ShowObjectReferences");
     ActionManager::registerAction(mUi->actionShowTileAnimations, "ShowTileAnimations");
     ActionManager::registerAction(mUi->actionShowTileCollisionShapes, "ShowTileCollisionShapes");
@@ -432,6 +433,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
     mUi->actionShowGrid->setChecked(preferences->showGrid());
     mUi->actionShowWorldGrid->setChecked(preferences->showWorldGrid());
     mUi->actionSnapToWorldGrid->setChecked(preferences->snapToWorldGrid());
+    mUi->actionShowMapRulers->setChecked(preferences->showMapRulers());
     mUi->actionShowTileObjectOutlines->setChecked(preferences->showTileObjectOutlines());
     mUi->actionShowObjectReferences->setChecked(preferences->showObjectReferences());
     mUi->actionShowTileAnimations->setChecked(preferences->showTileAnimations());
@@ -572,6 +574,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
             preferences, &Preferences::setShowWorldGrid);
     connect(mUi->actionSnapToWorldGrid, &QAction::toggled,
             preferences, &Preferences::setSnapToWorldGrid);
+    connect(mUi->actionShowMapRulers, &QAction::toggled,
+            preferences, &Preferences::setShowMapRulers);
     connect(mUi->actionShowTileObjectOutlines, &QAction::toggled,
             preferences, &Preferences::setShowTileObjectOutlines);
     connect(mUi->actionShowObjectReferences, &QAction::toggled,
