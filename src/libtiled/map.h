@@ -28,6 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+
 #pragma once
 
 #include "layer.h"
@@ -174,6 +175,8 @@ public:
         int compressionLevel = -1;
         QSize chunkSize = QSize(CHUNK_SIZE, CHUNK_SIZE);
         LayerDataFormat layerDataFormat = Base64Zlib;
+        // An invalid size means that the map uses the global major grid size.
+        QSize majorGridSize;
     };
 
     Map();
@@ -296,7 +299,10 @@ public:
 
     QSize chunkSize() const;
     void setChunkSize(QSize size);
-    
+
+    QSize majorGridSize() const;
+    void setMajorGridSize(QSize size);
+
     bool isTilesetUsed(const Tileset *tileset) const;
 
     std::unique_ptr<Map> clone() const;
@@ -677,6 +683,20 @@ inline QSize Map::chunkSize() const
 inline void Map::setChunkSize(QSize size)
 {
     mEditorSettings.chunkSize = size;
+}
+
+/**
+ * Returns the map-specific major grid size. An invalid size means that the
+ * global major grid size should be used.
+ */
+inline QSize Map::majorGridSize() const
+{
+    return mEditorSettings.majorGridSize;
+}
+
+inline void Map::setMajorGridSize(QSize size)
+{
+    mEditorSettings.majorGridSize = size;
 }
 
 /**
