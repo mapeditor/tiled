@@ -83,6 +83,9 @@ public:
     void setRelocateTiles(bool enabled);
     bool isRelocateTiles() const { return mRelocateTiles; }
 
+    void setShowCollisionShapes(bool enabled);
+    bool showCollisionShapes() const { return mShowCollisionShapes; }
+
     void setEditWangSet(bool enabled);
     bool isEditWangSet() const { return mEditWangSet; }
 
@@ -150,6 +153,7 @@ private:
     bool mDrawGrid;
     bool mMarkAnimatedTiles = true;
     bool mRelocateTiles = false;
+    bool mShowCollisionShapes = false;
     bool mEditWangSet = false;
     WrapBehavior mWrapBehavior = WrapDefault;
     WangBehavior mWangBehavior = AssignWholeId;

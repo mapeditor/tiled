@@ -367,6 +367,7 @@ void TilesetEditor::setCurrentDocument(Document *document)
         Q_ASSERT(tilesetView);
 
         mWidgetStack->setCurrentWidget(tilesetView);
+        tilesetView->setShowCollisionShapes(mTileCollisionDock->isVisible());
         tilesetView->setEditWangSet(mWangDock->isVisible());
         tilesetView->zoomable()->setComboBox(mZoomComboBox);
     }
@@ -977,6 +978,9 @@ void TilesetEditor::setRelocateTiles(bool relocateTiles)
 
 void TilesetEditor::setEditCollision(bool editCollision)
 {
+    if (auto *view = currentTilesetView())
+        view->setShowCollisionShapes(editCollision);
+
     if (editCollision) {
         if (mTileCollisionDock->hasSelectedObjects())
             mPropertiesDock->setDocument(mTileCollisionDock->dummyMapDocument());

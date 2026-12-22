@@ -148,7 +148,9 @@ Tile Collision Editor
 The tile collision editor is available by clicking the *Tile Collision Editor*
 |tile-collision-editor-icon| button on the tool bar. This will open a
 view where you can create and edit shapes on the tile. You can also
-associate custom properties with each shape.
+associate custom properties with each shape. While this editor is open, the
+tileset view shows the collision shapes on all tiles. Click a tile to edit
+its shapes.
 
 Usually these shapes define collision information for a certain sprite
 or for a tile representing level geometry, but of course you could also

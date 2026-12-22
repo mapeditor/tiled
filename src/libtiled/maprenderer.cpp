@@ -591,9 +591,14 @@ static QTransform rotateAt(const QPointF &position, qreal rotation)
     return transform;
 }
 
-void CellRenderer::paintTileCollisionShapes()
+TileCollisionRenderer::TileCollisionRenderer(const Tile *tile, qreal lineWidth, qreal painterScale)
+    : mShadowPen(Qt::black)
 {
-    const Tileset *tileset = mTile->tileset();
+    const auto *group = tile->objectGroup();
+    if (!group || group->isEmpty())
+        return;
+
+    const Tileset *tileset = tile->tileset();
     const bool isIsometric = tileset->orientation() == Tileset::Isometric;
     Map::Parameters mapParameters;
     mapParameters.orientation = isIsometric ? Map::Isometric : Map::Orthogonal;
@@ -604,19 +609,53 @@ void CellRenderer::paintTileCollisionShapes()
     const Map map(mapParameters);
     const auto renderer = MapRenderer::create(&map);
 
-    const qreal lineWidth = mRenderer->objectLineWidth();
-    const qreal shadowDist = (lineWidth == 0 ? 1 : lineWidth) / mRenderer->painterScale();
-    const QPointF shadowOffset = QPointF(shadowDist * 0.5, shadowDist * 0.5);
+    const qreal shadowDist = (lineWidth == 0 ? 1 : lineWidth) / painterScale;
+    mShadowOffset = QPointF(shadowDist * 0.5, shadowDist * 0.5);
+    mShadowPen.setCosmetic(true);
+    mShadowPen.setJoinStyle(Qt::RoundJoin);
+    mShadowPen.setCapStyle(Qt::RoundCap);
+    mShadowPen.setWidthF(lineWidth);
+    mShadowPen.setStyle(Qt::DotLine);
 
-    QPen shadowPen(Qt::black);
-    shadowPen.setCosmetic(true);
-    shadowPen.setJoinStyle(Qt::RoundJoin);
-    shadowPen.setCapStyle(Qt::RoundCap);
-    shadowPen.setWidthF(lineWidth);
-    shadowPen.setStyle(Qt::DotLine);
+    QTransform gridTransform;
+    if (isIsometric)
+        gridTransform.translate(0, tile->height() - tileset->gridSize().height());
 
-    mPainter->setRenderHint(QPainter::Antialiasing);
+    mShapes.reserve(group->objectCount());
+    for (const MapObject *object : group->objects()) {
+        auto transform = rotateAt(renderer->pixelToScreenCoords(object->position()),
+                                  object->rotation());
+        transform *= gridTransform;
+        mShapes.append({ transform.map(renderer->shape(object)), object->effectiveColor(),
+                         object->shape() == MapObject::Polyline });
+    }
+}
 
+void TileCollisionRenderer::draw(QPainter *painter, const QTransform &tileTransform) const
+{
+    painter->setRenderHint(QPainter::Antialiasing);
+
+    for (const Shape &shape : mShapes) {
+        QPen colorPen(mShadowPen);
+        colorPen.setColor(shape.color);
+
+        const auto path = tileTransform.map(shape.path);
+        painter->strokePath(path.translated(mShadowOffset), mShadowPen);
+        if (shape.polyline) {
+            painter->strokePath(path, colorPen);
+        } else {
+            QColor brushColor = shape.color;
+            brushColor.setAlpha(50);
+            painter->setPen(colorPen);
+            painter->setBrush(brushColor);
+            painter->drawPath(path);
+        }
+    }
+}
+
+void CellRenderer::paintTileCollisionShapes()
+{
+    const TileCollisionRenderer renderer(mTile, mRenderer->objectLineWidth(), mRenderer->painterScale());
     for (const auto &fragment : std::as_const(mFragments)) {
         QTransform tileTransform;
         tileTransform.translate(fragment.x, fragment.y);
@@ -624,31 +663,6 @@ void CellRenderer::paintTileCollisionShapes()
         tileTransform.scale(fragment.scaleX, fragment.scaleY);
         tileTransform.translate(-fragment.width * 0.5, -fragment.height * 0.5);
 
-        if (isIsometric)
-            tileTransform.translate(0, fragment.height - tileset->gridSize().height());
-
-        for (MapObject *object : mTile->objectGroup()->objects()) {
-            QColor penColor = object->effectiveColor();
-            QColor brushColor = penColor;
-            brushColor.setAlpha(50);
-            QPen colorPen(shadowPen);
-            colorPen.setColor(penColor);
-
-            mPainter->setPen(colorPen);
-            mPainter->setBrush(brushColor);
-
-            auto transform = rotateAt(renderer->pixelToScreenCoords(object->position()),
-                                      object->rotation());
-            transform *= tileTransform;
-
-            const auto shape = transform.map(renderer->shape(object));
-
-            mPainter->strokePath(shape.translated(shadowOffset), shadowPen);
-
-            if (object->shape() == MapObject::Polyline)
-                mPainter->strokePath(shape, colorPen);
-            else
-                mPainter->drawPath(shape);
-        }
+        renderer.draw(mPainter, tileTransform);
     }
 }
