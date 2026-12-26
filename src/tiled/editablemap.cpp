@@ -192,6 +192,19 @@ void EditableMap::removeLayer(EditableLayer *editableLayer)
     removeLayerAt(index);
 }
 
+void EditableMap::removeLayers()
+{
+    if (checkReadOnly())
+        return;
+
+    if (auto doc = mapDocument()) {
+        doc->removeLayers(map()->layers());
+    } else {
+        while (layerCount() > 0)
+            EditableLayer::release(map()->takeLayerAt(layerCount() - 1));
+    }
+}
+
 static void initializeSize(Layer *layer, QSize size)
 {
     if (layer->isTileLayer()) {

@@ -23,6 +23,7 @@ private slots:
     void worldsWithoutDocumentManager();
     void worldsChangedWithoutDocumentManager();
     void loadMissingWorld();
+    void removeLayers();
     void objectPointerPropertyValues();
     void objectReferencesInListProperty();
 
@@ -97,6 +98,24 @@ void test_ScriptModule::loadMissingWorld()
     const auto result = manager.evaluate(QStringLiteral("tiled.loadWorld(testWorldPath)"));
     QVERIFY(result.isError());
     QVERIFY(WorldManager::instance().worlds().isEmpty());
+}
+
+void test_ScriptModule::removeLayers()
+{
+    auto &manager = ScriptManager::instance();
+    const auto result = manager.evaluate(QStringLiteral(
+        "var map = new TileMap();"
+        "var group = new GroupLayer('group');"
+        "group.addLayer(new ObjectGroup('objects'));"
+        "map.addLayer(new TileLayer('ground'));"
+        "map.addLayer(group);"
+        "map.removeLayers();"
+        "map.removeLayers();"
+        "var other = new TileMap();"
+        "other.addLayer(group);"
+        "[map.layerCount, other.layerAt(0).layerAt(0).name].join(',')"));
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+    QCOMPARE(result.toString(), QStringLiteral("0,objects"));
 }
 
 void test_ScriptModule::objectPointerPropertyValues()

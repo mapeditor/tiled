@@ -3445,6 +3445,14 @@ declare class TileMap extends Asset {
   public removeLayer(layer: Layer): void;
 
   /**
+   * Removes all top-level layers in one operation. In the editor, a single
+   * undo restores them. References to removed layers become standalone copies.
+   *
+   * @since 1.13
+   */
+  public removeLayers(): void;
+
+  /**
    * Inserts the layer at the given index. The layer can’t already be part of a map.
    */
   public insertLayerAt(index: number, layer: Layer): void;
