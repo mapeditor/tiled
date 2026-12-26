@@ -47,6 +47,7 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QFileDialog> 
+#include <QGuiApplication>
 #include <QInputDialog>
 #include <QLibraryInfo>
 #include <QMenu>
@@ -147,6 +148,11 @@ QStringList ScriptModule::scriptArguments() const
 void ScriptModule::setScriptArguments(const QStringList &arguments)
 {
     mScriptArguments = arguments;
+}
+
+int ScriptModule::keyboardModifiers() const
+{
+    return static_cast<int>(QGuiApplication::keyboardModifiers());
 }
 
 QStringList ScriptModule::actions() const

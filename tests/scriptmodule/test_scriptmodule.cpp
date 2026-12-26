@@ -6,6 +6,7 @@
 
 #include <QJSEngine>
 #include <QStandardPaths>
+#include <QWindow>
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -20,6 +21,7 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
     void cleanup();
+    void keyboardModifiers();
     void worldsWithoutDocumentManager();
     void worldsChangedWithoutDocumentManager();
     void loadMissingWorld();
@@ -47,6 +49,30 @@ void test_ScriptModule::cleanupTestCase()
 void test_ScriptModule::cleanup()
 {
     WorldManager::instance().unloadAllWorlds();
+}
+
+void test_ScriptModule::keyboardModifiers()
+{
+    auto &manager = ScriptManager::instance();
+    const auto setup = manager.evaluate(QStringLiteral(
+        "var heldModifiers;"
+        "tiled.registerAction('ReadModifiers', function() {"
+        "    heldModifiers = tiled.keyboardModifiers;"
+        "});"));
+    QVERIFY2(!setup.isError(), qPrintable(setup.toString()));
+
+    QWindow window;
+    QTest::keyPress(&window, Qt::Key_A, Qt::AltModifier);
+    const auto held = manager.evaluate(QStringLiteral(
+        "tiled.trigger('ReadModifiers'); heldModifiers & Qt.AltModifier"));
+    QTest::keyRelease(&window, Qt::Key_A);
+    QVERIFY2(!held.isError(), qPrintable(held.toString()));
+    QCOMPARE(held.toInt(), int(Qt::AltModifier));
+
+    const auto released = manager.evaluate(QStringLiteral(
+        "tiled.trigger('ReadModifiers'); heldModifiers"));
+    QVERIFY(released.isNumber());
+    QCOMPARE(released.toInt(), 0);
 }
 
 void test_ScriptModule::worldsWithoutDocumentManager()
