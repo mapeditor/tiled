@@ -65,6 +65,7 @@ class ScriptModule : public QObject
     Q_PROPERTY(QString projectFilePath READ projectFilePath)
     Q_PROPERTY(QStringList scriptArguments READ scriptArguments)
 
+    Q_PROPERTY(int keyboardModifiers READ keyboardModifiers)
     Q_PROPERTY(QStringList actions READ actions)
     Q_PROPERTY(QStringList menus READ menus)
     Q_PROPERTY(QStringList mapFormats READ mapFormats)
@@ -94,6 +95,7 @@ public:
     QStringList scriptArguments() const;
     void setScriptArguments(const QStringList &arguments);
 
+    int keyboardModifiers() const;
     QStringList actions() const;
     QStringList menus() const;
     QStringList mapFormats() const;

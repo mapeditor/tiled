@@ -380,6 +380,17 @@ declare namespace Qt {
   const AlignBottom: Alignment;
   const AlignCenter: Alignment;
 
+  /** Keyboard modifier flags, as returned by {@link tiled.keyboardModifiers}. */
+  type KeyboardModifiers = number;
+
+  const NoModifier: KeyboardModifiers;
+  const ShiftModifier: KeyboardModifiers;
+  const ControlModifier: KeyboardModifiers;
+  const AltModifier: KeyboardModifiers;
+  const MetaModifier: KeyboardModifiers;
+  const KeypadModifier: KeyboardModifiers;
+  const GroupSwitchModifier: KeyboardModifiers;
+
   /**
    * Cursor shape. Can be used with {@link tiled.cursor} to create a system
    * cursor.
@@ -4894,6 +4905,22 @@ declare namespace tiled {
    * @since 1.9
    */
   export const scriptArguments: string[];
+
+  /**
+   * The keyboard modifier flags from the most recent input event. Read this
+   * property inside a custom action to check which modifiers are held.
+   *
+   * @example
+   * ```js
+   * tiled.registerAction("Example", function() {
+   *     if (tiled.keyboardModifiers & Qt.AltModifier)
+   *         tiled.log("Alt was held")
+   * })
+   * ```
+   *
+   * @since 1.13
+   */
+  export const keyboardModifiers: Qt.KeyboardModifiers;
 
   /**
    * Available actions for {@link trigger | tiled.trigger()}.
