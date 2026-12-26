@@ -151,6 +151,7 @@ public:
     Q_INVOKABLE Tiled::EditableLayer *layerAt(int index);
     Q_INVOKABLE void removeLayerAt(int index);
     Q_INVOKABLE void removeLayer(Tiled::EditableLayer *editableLayer);
+    Q_INVOKABLE void removeLayers();
     Q_INVOKABLE void insertLayerAt(int index, Tiled::EditableLayer *editableLayer);
     Q_INVOKABLE void addLayer(Tiled::EditableLayer *editableLayer);
 
