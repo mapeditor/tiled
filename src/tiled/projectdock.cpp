@@ -48,6 +48,8 @@
 #include <QTreeView>
 #include <QUndoStack>
 
+#include <utility>
+
 namespace Tiled {
 
 /**
@@ -239,6 +241,7 @@ ProjectView::ProjectView(QWidget *parent)
 {
     setHeaderHidden(true);
     setUniformRowHeights(true);
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
     setDragEnabled(true);
     setDefaultDropAction(Qt::MoveAction);
     setDragDropMode(QAbstractItemView::DragOnly);
@@ -406,8 +409,26 @@ void ProjectView::contextMenuEvent(QContextMenuEvent *event)
 void ProjectView::onActivated(const QModelIndex &index)
 {
     const QString path = filePath(index);
-    if (QFileInfo(path).isFile())
-        DocumentManager::instance()->openFile(path);
+    if (!QFileInfo(path).isFile())
+        return;
+
+    // Opening a document can change the selection. Collect paths first.
+    QStringList paths;
+    if (selectionModel()->isSelected(index)) {
+        const auto rows = selectionModel()->selectedRows();
+        for (const auto &row : rows) {
+            if (row != index) {
+                const QString otherPath = filePath(row);
+                if (QFileInfo(otherPath).isFile())
+                    paths.append(otherPath);
+            }
+        }
+    }
+
+    // Keep the activated file current.
+    paths.append(path);
+    for (const auto &file : std::as_const(paths))
+        DocumentManager::instance()->openFile(file);
 }
 
 void ProjectView::onRowsInserted(const QModelIndex &parent)
