@@ -400,6 +400,11 @@ ShortcutEditor::ShortcutEditor(QWidget *parent)
     : QWidget(parent)
     , mKeySequenceEdit(new QKeySequenceEdit)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    // Allow Tab as a shortcut while keeping Backtab for focus navigation.
+    mKeySequenceEdit->setFinishingKeyCombinations({ Qt::Key_Backtab });
+#endif
+
     auto clearButton = new QToolButton(this);
     clearButton->setAutoRaise(true);
     clearButton->setAutoFillBackground(true);
