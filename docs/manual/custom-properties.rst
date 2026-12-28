@@ -92,6 +92,14 @@ comma-separated list is used and when saving as number the selected indexes are
 encoded as bitflags. In both cases, the maximum number of flags supported is 31,
 since internally a 32-bit signed integer is used to store the value.
 
+.. note::
+
+   Renaming an enum updates the project file, but does not rewrite external
+   tilesets that use it. To preserve existing overrides, open the affected
+   tilesets before renaming the enum, then use **File > Save** on each one
+   before closing it. A tileset reopened with the old enum name still holds
+   the saved value, but Tiled no longer recognizes it as that enum.
+
 .. _custom-classes:
 
 Custom Classes
