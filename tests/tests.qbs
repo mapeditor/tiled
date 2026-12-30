@@ -9,6 +9,7 @@ Project {
         "properties",
         "scriptmodule",
         "staggeredrenderer",
+        "world",
     ]
 
     AutotestRunner {
