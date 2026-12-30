@@ -1831,6 +1831,8 @@ void MainWindow::toggleClearView(bool clearView)
 
         MapView *mapView = mapEditor->currentMapView();
         mapView->setResizeAnchor(QGraphicsView::NoAnchor);
+        // The viewport may have moved while the pointer stayed still.
+        mapView->refreshToolHover();
     }
 }
 

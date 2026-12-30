@@ -72,6 +72,7 @@ public:
 
     void setToolCursor(const QCursor &cursor);
     void unsetToolCursor();
+    void refreshToolHover();
 
     using QGraphicsView::centerOn;
     Q_INVOKABLE void centerOn(qreal x, qreal y) { forceCenterOn(QPointF(x, y)); }

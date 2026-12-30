@@ -370,6 +370,19 @@ void MapView::unsetToolCursor()
     updateCursor();
 }
 
+void MapView::refreshToolHover()
+{
+    const QPoint globalPos = QCursor::pos();
+    if (QApplication::mouseButtons() != Qt::NoButton
+            || QApplication::widgetAt(globalPos) != viewport())
+        return;
+
+    const QPoint viewPos = viewport()->mapFromGlobal(globalPos);
+    QMouseEvent event(QEvent::MouseMove, viewPos, globalPos, Qt::NoButton,
+                      Qt::NoButton, QApplication::keyboardModifiers());
+    mouseMoveEvent(&event);
+}
+
 /**
  * Centers the view on the given scene position, even when this requires
  * extending the range of the scroll bars.
