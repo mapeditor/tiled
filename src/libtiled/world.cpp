@@ -86,11 +86,12 @@ bool World::containsMap(const QString &fileName) const
     // Currently patterns can only be used to search for maps in the same
     // folder as the .world file. It could be useful to support a "prefix" or
     // "folders" property per pattern to allow referring to other folders.
-    if (QFileInfo(this->fileName).path() != QFileInfo(fileName).path())
+    const QFileInfo fileInfo(fileName);
+    if (QFileInfo(this->fileName).path() != fileInfo.path())
         return false;
 
     for (const WorldPattern &pattern : patterns) {
-        QRegularExpressionMatch match = pattern.regexp.match(fileName);
+        QRegularExpressionMatch match = pattern.regexp.match(fileInfo.fileName());
         if (match.hasMatch())
             return true;
     }
@@ -105,8 +106,11 @@ QRect World::mapRect(const QString &fileName) const
             return mapEntry.rect;
     }
 
+    // Patterns apply to the file name only, see allMaps()
+    const QString name = QFileInfo(fileName).fileName();
+
     for (const WorldPattern &pattern : patterns) {
-        QRegularExpressionMatch match = pattern.regexp.match(fileName);
+        QRegularExpressionMatch match = pattern.regexp.match(name);
         if (match.hasMatch()) {
             const int x = match.capturedView(1).toInt();
             const int y = match.capturedView(2).toInt();
