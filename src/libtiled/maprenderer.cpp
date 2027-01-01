@@ -562,11 +562,18 @@ void CellRenderer::flush()
     if (!mTile)
         return;
 
+    const bool smooth = mPainter->testRenderHint(QPainter::SmoothPixmapTransform);
+    if (mIsOpenGL)
+        mPainter->setRenderHint(QPainter::SmoothPixmapTransform, false);
+
     mPainter->drawPixmapFragments(mFragments.constData(),
                                   mFragments.size(),
                                   tinted(mTile->image(),
                                          mTile->imageRect(),
                                          mTintColor));
+
+    if (mIsOpenGL)
+        mPainter->setRenderHint(QPainter::SmoothPixmapTransform, smooth);
 
     if (mRenderer->flags().testFlag(ShowTileCollisionShapes)
             && mTile->objectGroup()
