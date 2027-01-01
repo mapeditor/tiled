@@ -212,6 +212,12 @@ QVariant ActionsModel::data(const QModelIndex &index, int role) const
         break;
     }
 
+    case Qt::ToolTipRole:
+        // The shortcut column may be too narrow to show all alternatives.
+        if (index.column() == 2)
+            return data(index, Qt::DisplayRole);
+        break;
+
     case Qt::EditRole: {
         const Id actionId = mActions.at(index.row());
         return ActionManager::action(actionId)->shortcut();
@@ -303,7 +309,7 @@ void ActionsModel::emitDataChanged(int row)
 {
     emit dataChanged(index(row, 0),
                      index(row, 2),
-                     QVector<int> { Qt::DisplayRole, Qt::EditRole, Qt::FontRole });
+                     QVector<int> { Qt::DisplayRole, Qt::ToolTipRole, Qt::EditRole, Qt::FontRole });
 }
 
 void ActionsModel::actionChanged(Id actionId)
