@@ -205,7 +205,8 @@ QVariant ActionsModel::data(const QModelIndex &index, int role) const
         case 1:
             return strippedText(ActionManager::action(actionId)->text());
         case 2:
-            return ActionManager::action(actionId)->shortcut().toString(QKeySequence::NativeText);
+            return QKeySequence::listToString(ActionManager::action(actionId)->shortcuts(),
+                                              QKeySequence::NativeText);
         }
 
         break;
