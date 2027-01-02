@@ -696,8 +696,15 @@ void ShortcutSettingsPage::searchConflicts()
 {
     const auto current = ui->shortcutsView->currentIndex();
     const auto conflict = current.data(ActionsModel::ConflictingShortcut).value<QKeySequence>();
-    if (!conflict.isEmpty())
-        ui->filterEdit->setText(QLatin1String("key:") + conflict.toString(QKeySequence::NativeText));
+    if (conflict.isEmpty())
+        return;
+
+    // Some translated key names (e.g. Japanese arrows) don't parse back to the same key.
+    QString text = conflict.toString(QKeySequence::NativeText);
+    if (QKeySequence(text) != conflict)
+        text = conflict.toString(QKeySequence::PortableText);
+
+    ui->filterEdit->setText(QLatin1String("key:") + text);
 }
 
 void ShortcutSettingsPage::importShortcuts()
