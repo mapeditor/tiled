@@ -40,6 +40,7 @@
 #include "propertiesview.h"
 #include "propertyeditorwidgets.h"
 #include "session.h"
+#include "tilelayer.h"
 #include "tilesetchanges.h"
 #include "tilesetdocument.h"
 #include "tilesetparametersedit.h"
@@ -806,7 +807,7 @@ public:
                         return map()->infinite();
                     },
                     [this](const bool &value) {
-                        push(new ChangeMapInfinite(mapDocument(), value));
+                        setInfinite(value);
                     });
         mInfiniteProperty->setNameOnCheckBox(true);
 
@@ -934,6 +935,33 @@ public:
     }
 
 private:
+    void setInfinite(bool infinite)
+    {
+        if (map()->infinite() == infinite)
+            return;
+
+        if (infinite) {
+            push(new ChangeMapInfinite(mapDocument(), true));
+            return;
+        }
+
+        auto changePropertyCommand = new ChangeMapInfinite(mapDocument(), false);
+        QUndoStack *undoStack = mDocument->undoStack();
+        undoStack->beginMacro(changePropertyCommand->text());
+
+        QRect mapBounds(QPoint(0, 0), map()->size());
+        LayerIterator iterator(map(), Layer::TileLayerType);
+        while (TileLayer *tileLayer = static_cast<TileLayer*>(iterator.next()))
+            mapBounds = mapBounds.united(tileLayer->region().boundingRect());
+
+        if (mapBounds.isEmpty())
+            mapBounds.setSize(QSize(1, 1));
+
+        mapDocument()->resizeMap(mapBounds.size(), -mapBounds.topLeft(), false);
+        undoStack->push(changePropertyCommand);
+        undoStack->endMacro();
+    }
+
     void onChanged(const ChangeEvent &event)
     {
         if (event.type != ChangeEvent::MapChanged)
