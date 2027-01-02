@@ -58,7 +58,7 @@ class ActionsModel : public QAbstractListModel
 public:
     enum UserRoles {
         HasCustomShortcut = Qt::UserRole,
-        HasConflictingShortcut,
+        ConflictingShortcut,
         ActionId,
     };
 
@@ -82,7 +82,7 @@ private:
     void actionChanged(Id actionId);
 
     QList<Id> mActions = ActionManager::actions();
-    QVector<bool> mConflicts;
+    QVector<QKeySequence> mConflicts;
     bool mDirty = false;
     bool mVisible = false;
     bool mConflictsDirty = true;
@@ -148,19 +148,21 @@ void ActionsModel::refreshConflicts()
         }
     }
 
-    QVector<bool> conflicts;
+    QVector<QKeySequence> conflicts;
     conflicts.reserve(mActions.size());
 
     for (const auto &actionId : std::as_const(mActions)) {
+        QKeySequence conflict;
         if (auto action = ActionManager::findAction(actionId)) {
             const auto shortcuts = action->shortcuts();
-            conflicts.append(std::any_of(shortcuts.begin(), shortcuts.end(),
-                                         [&] (const QKeySequence &shortcut) {
-                return actionsByKey.count(shortcut) > 1;
-            }));
-        } else {
-            conflicts.append(false);
+            for (const auto &shortcut : shortcuts) {
+                if (actionsByKey.count(shortcut) > 1) {
+                    conflict = shortcut;
+                    break;
+                }
+            }
         }
+        conflicts.append(conflict);
     }
 
     mConflicts.swap(conflicts);
@@ -169,7 +171,7 @@ void ActionsModel::refreshConflicts()
     if (!mDirty && conflicts.size() == mConflicts.size() && conflicts != mConflicts) {
         emit dataChanged(index(0, 0),
                          index(conflicts.size() - 1, 2),
-                         QVector<int> { Qt::ForegroundRole });
+                         QVector<int> { Qt::ForegroundRole, ConflictingShortcut });
     }
 }
 
@@ -233,7 +235,7 @@ QVariant ActionsModel::data(const QModelIndex &index, int role) const
         break;
     }
     case Qt::ForegroundRole: {
-        if (mConflicts.at(index.row()))
+        if (!mConflicts.at(index.row()).isEmpty())
             return QColor(Qt::red);
         break;
     }
@@ -241,7 +243,7 @@ QVariant ActionsModel::data(const QModelIndex &index, int role) const
         const Id actionId = mActions.at(index.row());
         return ActionManager::instance()->hasCustomShortcut(actionId);
     }
-    case HasConflictingShortcut:
+    case ConflictingShortcut:
         return mConflicts.at(index.row());
     case ActionId:
         return QVariant::fromValue(mActions.at(index.row()));
@@ -686,18 +688,16 @@ void ShortcutSettingsPage::hideEvent(QHideEvent *event)
 void ShortcutSettingsPage::refreshConflicts()
 {
     const auto current = ui->shortcutsView->currentIndex();
-    const bool conflicts = current.isValid() &&
-            mProxyModel->data(current, ActionsModel::HasConflictingShortcut).toBool();
-    ui->conflictsLabel->setVisible(conflicts);
+    const auto conflict = current.data(ActionsModel::ConflictingShortcut).value<QKeySequence>();
+    ui->conflictsLabel->setVisible(!conflict.isEmpty());
 }
 
 void ShortcutSettingsPage::searchConflicts()
 {
-    auto current = ui->shortcutsView->currentIndex();
-    if (current.isValid()) {
-        auto filterSequence = mProxyModel->data(current, Qt::EditRole).value<QKeySequence>();
-        ui->filterEdit->setText(QLatin1String("key:") + filterSequence.toString(QKeySequence::NativeText));
-    }
+    const auto current = ui->shortcutsView->currentIndex();
+    const auto conflict = current.data(ActionsModel::ConflictingShortcut).value<QKeySequence>();
+    if (!conflict.isEmpty())
+        ui->filterEdit->setText(QLatin1String("key:") + conflict.toString(QKeySequence::NativeText));
 }
 
 void ShortcutSettingsPage::importShortcuts()
