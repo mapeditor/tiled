@@ -7,6 +7,7 @@ Project {
         "automapping",
         "mapreader",
         "properties",
+        "propertieswidget",
         "scriptmodule",
         "staggeredrenderer",
     ]
